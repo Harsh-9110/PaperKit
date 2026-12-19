@@ -1,0 +1,490 @@
+import { useState, useEffect, useRef } from "react";
+import { createRoot } from "react-dom/client";
+import {
+  LayoutGrid,
+  Star,
+  FolderOpen,
+  Layers3,
+  ScanLine,
+  ArrowLeftRight,
+  PenLine,
+  ShieldCheck,
+  Search,
+  Grid2x2,
+  List,
+  ChevronRight,
+  ChevronDown,
+  Upload,
+  Menu,
+  X,
+  Moon,
+  Sun,
+  CircleHelp,
+  ArrowUpDown,
+  Plus,
+  LockKeyhole,
+} from "lucide-react";
+import "@fontsource-variable/inter/index.css";
+import "./style.css";
+import { Logo, Flight, Glyph } from "./Artwork";
+import { catalog, imageFile, type Tool } from "./catalog";
+import { Workspace } from "./Workspace";
+
+declare const __NOTICES__: string;
+const categories = [
+  ["Organize", Layers3],
+  ["Optimize", ScanLine],
+  ["Convert", ArrowLeftRight],
+  ["Edit", PenLine],
+] as const;
+const primary = [
+  ["All tools", LayoutGrid],
+  ["Favorites", Star],
+] as const;
+function stored<T>(key: string, init: T) {
+  const [v, set] = useState<T>(() => {
+    try {
+      return JSON.parse(localStorage.getItem(key) ?? "null") ?? init;
+    } catch {
+      return init;
+    }
+  });
+  useEffect(() => {
+    try {
+      localStorage.setItem(key, JSON.stringify(v));
+    } catch {}
+  }, [v]);
+  return [v, set] as const;
+}
+function App() {
+  const [section, select] = useState("All tools");
+  const [favorites, fav] = stored<string[]>("favorites", []);
+  const [list, layout] = stored("list", false);
+  const [dark, theme] = stored("dark", false);
+  const [sort, sortBy] = stored("order", "Recommended");
+  const [query, search] = useState("");
+  const [menu, showMenu] = useState(false);
+  const [help, showHelp] = useState(false);
+  const [tool, setTool] = useState<Tool>();
+  const [batch, setBatch] = useState<File[]>([]);
+  const [notice, warn] = useState("");
+  const [drag, dragging] = useState(false);
+  const input = useRef<HTMLInputElement>(null);
+  const field = useRef<HTMLInputElement>(null);
+  const dialog = useRef<HTMLDialogElement>(null);
+  const page = query.trim() ? "Search results" : section;
+  const visible = catalog.filter(([id, title, desc, cat]) =>
+    query.trim()
+      ? [title, desc, cat, id === "images" ? "jpeg jpg png to pdf" : ""]
+          .join(" ")
+          .toLowerCase()
+          .includes(query.trim().toLowerCase())
+      : section === "All tools" ||
+        (section === "Favorites" ? favorites.includes(id) : cat === section),
+  );
+  if (sort !== "Recommended")
+    visible.sort(
+      (a, b) => a[1].localeCompare(b[1]) * (sort === "A to Z" ? 1 : -1),
+    );
+  function go(to: string) {
+    select(to);
+    search("");
+    showMenu(false);
+    warn("");
+    setBatch([]);
+    setTool(undefined);
+    window.scrollTo(0, 0);
+  }
+  function start(t: Tool, files: File[] = []) {
+    warn("");
+    setBatch(files);
+    setTool(t);
+    window.scrollTo(0, 0);
+  }
+  function pick(files: File[]) {
+    if (!files.length) return;
+    if (files.every(imageFile))
+      return start(
+        catalog.find((t) => t[0] === "images")!,
+        files,
+      );
+    if (!files.every((f) => /\.pdf$/i.test(f.name)))
+      return warn(
+        "Select PDFs together, or choose JPG and PNG images separately.",
+      );
+    if (files.length > 1) return start(catalog[0], files);
+    setBatch(files);
+    warn("");
+    dialog.current?.showModal();
+  }
+  useEffect(() => {
+    const key = (e: KeyboardEvent) => {
+      if (e.key === "Escape") {
+        showMenu(false);
+        showHelp(false);
+        search("");
+        warn("");
+      }
+      if (
+        (e.ctrlKey || e.metaKey) &&
+        e.key.toLowerCase() === "k" &&
+        field.current
+      ) {
+        e.preventDefault();
+        field.current.focus();
+        field.current.select();
+      }
+    };
+    const stop = (e: DragEvent) => {
+      e.preventDefault();
+    };
+    window.addEventListener("keydown", key);
+    window.addEventListener("drop", stop);
+    window.addEventListener("dragover", stop);
+    return () => {
+      window.removeEventListener("keydown", key);
+      window.removeEventListener("drop", stop);
+      window.removeEventListener("dragover", stop);
+    };
+  }, []);
+  useEffect(() => {
+    document.documentElement.classList.toggle("dark", dark);
+  }, [dark]);
+  function navigation(items: readonly (readonly [string, typeof Star])[]) {
+    return items.map(([name, Icon]) => (
+      <button
+        key={name}
+        className={section === name && !query && !tool ? "active" : ""}
+        onClick={() => go(name)}
+      >
+        <Icon />
+        {name}
+        {name === "Favorites" && favorites.length > 0 && (
+          <small>{favorites.length}</small>
+        )}
+      </button>
+    ));
+  }
+  return (
+    <div
+      className="shell"
+      onDragOver={(e) => {
+        if (!tool && e.dataTransfer.types.includes("Files")) dragging(true);
+      }}
+      onDragLeave={(e) => {
+        if (!e.relatedTarget) dragging(false);
+      }}
+      onDrop={(e) => {
+        dragging(false);
+        if (!tool) pick([...e.dataTransfer.files]);
+      }}
+    >
+      {menu && (
+        <button
+          className="veil"
+          aria-label="Close navigation"
+          onClick={() => showMenu(false)}
+        />
+      )}
+      <aside className={menu ? "shown" : ""}>
+        <button className="brand" onClick={() => go("All tools")}>
+          <Logo />
+          Paperkit
+        </button>
+        <nav>
+          {navigation(primary)}
+          <div className="divider" />
+          <h3>Categories</h3>
+          {navigation(categories)}
+        </nav>
+        <div className="asideEnd">
+          <div className="privacy">
+            <ShieldCheck />
+            <div>
+              <b>100% offline</b>
+              <span>Files stay on your device</span>
+            </div>
+          </div>
+          <button onClick={() => showHelp(true)}>
+            <CircleHelp />
+            Help &amp; shortcuts
+          </button>
+        </div>
+      </aside>
+      <main>
+        <header>
+          <button
+            aria-label="Navigation"
+            className="icon mobile"
+            onClick={() => showMenu(true)}
+          >
+            <Menu />
+          </button>
+          <div className="crumb">
+            <button onClick={() => go("All tools")}>Workspace</button>
+            <ChevronRight size={15} />
+            <strong>{tool?.[1] || page}</strong>
+          </div>
+          {!tool && (
+            <div className="search">
+              <Search size={18} />
+              <input
+                ref={field}
+                value={query}
+                placeholder="Search tools..."
+                aria-label="Search tools"
+                onChange={(e) => {
+                  search(e.target.value);
+                  warn("");
+                }}
+              />
+              {query ? (
+                <button
+                  className="icon"
+                  onClick={() => search("")}
+                  aria-label="Clear search"
+                >
+                  <X size={16} />
+                </button>
+              ) : (
+                <kbd>Ctrl K</kbd>
+              )}
+            </div>
+          )}
+          <button
+            className="icon theme"
+            aria-label={dark ? "Light mode" : "Dark mode"}
+            title={dark ? "Light mode" : "Dark mode"}
+            onClick={() => theme(!dark)}
+          >
+            {dark ? <Sun /> : <Moon />}
+          </button>
+        </header>
+        <div className="content">
+          {tool ? (
+            <Workspace
+              key={tool[0]}
+              tool={tool}
+              initialFiles={batch}
+              back={() => go(section)}
+            />
+          ) : (
+            <>
+              {page === "All tools" && (
+                <section className="hero">
+                  <Flight />
+                  <div>
+                    <h1>
+                      Your PDF toolkit<span>.</span>
+                    </h1>
+                    <p>All the tools you need, free and offline.</p>
+                    <div className="row">
+                      <button
+                        className="primary"
+                        onClick={() => input.current?.click()}
+                      >
+                        <Upload size={18} />
+                        Open files
+                      </button>
+                      <span>or drop files here</span>
+                    </div>
+                  </div>
+                  <input
+                    hidden
+                    type="file"
+                    multiple
+                    accept=".pdf,.jpg,.jpeg,.png"
+                    ref={input}
+                    onChange={(e) => {
+                      pick([...e.target.files!]);
+                      e.target.value = "";
+                    }}
+                  />
+                </section>
+              )}
+              {notice && (
+                <p className="error" role="alert">
+                  {notice}
+                </p>
+              )}
+              <div className="toolbar">
+                <h2>{page}</h2>
+                <span className="count">{visible.length}</span>
+                <div className="sort">
+                  <ArrowUpDown size={16} />
+                  <select
+                    aria-label="Sort tools"
+                    value={sort}
+                    onChange={(e) => sortBy(e.target.value)}
+                  >
+                    {["Recommended", "A to Z", "Z to A"].map((x) => (
+                      <option key={x}>{x}</option>
+                    ))}
+                  </select>
+                  <ChevronDown size={15} />
+                </div>
+                <div className="switch">
+                  {[Grid2x2, List].map((Icon, i) => (
+                    <button
+                      key={i}
+                      className={!!i === list ? "selected" : ""}
+                      aria-label={i ? "List view" : "Grid view"}
+                      aria-pressed={!!i === list}
+                      onClick={() => layout(!!i)}
+                    >
+                      <Icon size={17} />
+                    </button>
+                  ))}
+                </div>
+              </div>
+              <div className={list ? "grid list" : "grid"}>
+                {visible.map((t) => {
+                  const active = favorites.includes(t[0]);
+                  return (
+                    <article key={t[0]}>
+                      <button className="card" onClick={() => start(t)}>
+                        <Glyph tool={t} />
+                        <div>
+                          <h4>{t[1]}</h4>
+                          <p>{t[2]}</p>
+                        </div>
+                      </button>
+                      <button
+                        aria-label={
+                          (active ? "Unfavorite " : "Favorite ") + t[1]
+                        }
+                        aria-pressed={active}
+                        className={"icon star" + (active ? " starred" : "")}
+                        onClick={() =>
+                          fav(
+                            active
+                              ? favorites.filter((id) => id !== t[0])
+                              : [...favorites, t[0]],
+                          )
+                        }
+                      >
+                        <Star
+                          size={18}
+                          fill={active ? "currentColor" : "none"}
+                        />
+                      </button>
+                    </article>
+                  );
+                })}
+              </div>
+              {!visible.length && (
+                <div className="empty">
+                  {query ? <Search /> : <Star />}
+                  <h2>{query ? "No tools found" : "No favorites yet"}</h2>
+                  <p>
+                    {query
+                      ? "Try a different search."
+                      : "Click the star on a tool to save it here."}
+                  </p>
+                  <button className="secondary" onClick={() => go("All tools")}>
+                    View all tools
+                  </button>
+                </div>
+              )}
+              {drag && (
+                <div className="dropOverlay">
+                  <Plus /> Drop PDFs or images here
+                </div>
+              )}
+            </>
+          )}
+        </div>
+      </main>
+      <dialog ref={dialog} onCancel={() => setBatch([])}>
+        <div className="row">
+          <h2>Choose a tool</h2>
+          <button
+            className="icon right"
+            aria-label="Close"
+            onClick={() => {
+              dialog.current?.close();
+              setBatch([]);
+            }}
+          >
+            <X />
+          </button>
+        </div>
+        <p className="fileLabel">
+          <FolderOpen size={18} />
+          {batch[0]?.name}
+        </p>
+        <div className="picker">
+          {catalog
+            .filter((t) => t[0] !== "images")
+            .map((t) => (
+              <button
+                key={t[0]}
+                onClick={() => {
+                  dialog.current?.close();
+                  start(t, batch);
+                }}
+              >
+                <Glyph tool={t} />
+                {t[1]}
+              </button>
+            ))}
+        </div>
+      </dialog>
+      {help && <Help close={() => showHelp(false)} />}
+    </div>
+  );
+}
+function Help({ close }: { close: () => void }) {
+  const ref = useRef<HTMLDialogElement>(null);
+  useEffect(() => {
+    ref.current?.showModal();
+  }, []);
+  return (
+    <dialog ref={ref} onCancel={close} className="help">
+      <div className="row">
+        <h2>Help &amp; shortcuts</h2>
+        <button className="icon right" onClick={close} aria-label="Close">
+          <X />
+        </button>
+      </div>
+      <p>
+        <kbd>Ctrl K</kbd> Search the tool library. <kbd>Esc</kbd> Clear the
+        search.
+      </p>
+      <p>
+        Drop one PDF on the home screen to choose a tool. Drop several PDFs to
+        merge them, or images to make a PDF.
+      </p>
+      <p>
+        Use commas to separate pages and hyphens for ranges, such as 1, 3-5.
+        Multiple exports are bundled into a ZIP file.
+      </p>
+      <p>
+        Save your result before switching tools. Edits may invalidate digital
+        signatures and affect forms, bookmarks and links. Use unsigned,
+        unencrypted copies.
+      </p>
+      <div className="row">
+        <LockKeyhole size={18} />
+        Paperkit 0.1 · Local processing
+      </div>
+      <p>
+        Only preferences and favorite tools are saved by the app. Your original
+        files stay unchanged.
+      </p>
+      <details>
+        <summary>Third-party notices</summary>
+        <pre
+          style={{
+            whiteSpace: "pre-wrap",
+            overflowWrap: "anywhere",
+            fontSize: 11,
+          }}
+        >
+          {__NOTICES__}
+        </pre>
+      </details>
+    </dialog>
+  );
+}
+createRoot(document.getElementById("root")!).render(<App />);

@@ -1,0 +1,10 @@
+node_modules/
+dist/
+release/
+windows/bin/
+windows/obj/
+test-results/
+playwright-report/
+*.user
+*.pfx
+.env*

@@ -1,0 +1,88 @@
+export const catalog = [
+  [
+    "merge",
+    "Merge PDF",
+    "Combine multiple PDFs into one file.",
+    "Organize",
+    "purple",
+  ],
+  [
+    "split",
+    "Split PDF",
+    "Separate a PDF into smaller files.",
+    "Organize",
+    "orange",
+  ],
+  [
+    "compress",
+    "Compress PDF",
+    "Reduce the file size of a PDF.",
+    "Optimize",
+    "green",
+  ],
+  ["jpg", "PDF to JPG", "Convert PDF pages to JPG images.", "Convert", "blue"],
+  [
+    "images",
+    "Images to PDF",
+    "Turn JPG and PNG images into a PDF.",
+    "Convert",
+    "pink",
+  ],
+  ["edit", "Edit PDF", "Add text anywhere on a PDF page.", "Edit", "indigo"],
+  ["sign", "Sign PDF", "Draw and place your signature.", "Edit", "green"],
+  [
+    "rotate",
+    "Rotate PDF",
+    "Turn pages to the right orientation.",
+    "Organize",
+    "orange",
+  ],
+  [
+    "arrange",
+    "Organize PDF",
+    "Reorder, rotate or delete pages.",
+    "Organize",
+    "blue",
+  ],
+  [
+    "watermark",
+    "Watermark",
+    "Stamp a message across your pages.",
+    "Edit",
+    "purple",
+  ],
+  ["number", "Page numbers", "Number the pages in your PDF.", "Edit", "pink"],
+  ["crop", "Crop PDF", "Trim margins from PDF pages.", "Edit", "green"],
+  [
+    "extract",
+    "Extract pages",
+    "Save selected pages as a new PDF.",
+    "Organize",
+    "indigo",
+  ],
+  [
+    "remove",
+    "Remove pages",
+    "Delete unwanted pages from a PDF.",
+    "Organize",
+    "orange",
+  ],
+  ["png", "PDF to PNG", "Save PDF pages as PNG images.", "Convert", "purple"],
+  [
+    "text",
+    "PDF to text",
+    "Export selectable text to a TXT file.",
+    "Convert",
+    "blue",
+  ],
+] as const;
+export type Tool = (typeof catalog)[number];
+export type Id = Tool[0];
+export const multiple = (id: Id) => id === "images" || id === "merge";
+export const imageFile = (file: File) => /\.(jpg|jpeg|png)$/i.test(file.name);
+export const format = (n: number) =>
+  n < 1024
+    ? n + " B"
+    : n < 1048576
+      ? (n / 1024).toFixed(1) + " KB"
+      : (n / 1048576).toFixed(2) + " MB";
