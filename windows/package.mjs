@@ -57,3 +57,8 @@ mkdirSync("release/package/docs", { recursive: true });
 copyFileSync("docs/editor.png", "release/package/docs/editor.png");
 copyFileSync("docs/redact.png", "release/package/docs/redact.png");
 copyFileSync("docs/convert.png", "release/package/docs/convert.png");
+copyFileSync(
+  "docs/Bergamot-LICENSE.txt",
+  "release/package/docs/Bergamot-LICENSE.txt",
+);
+copyFileSync("docs/language.png", "release/package/docs/language.png");

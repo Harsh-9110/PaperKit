@@ -48,9 +48,10 @@ internal sealed class MainWindow : Form
             web.AddWebResourceRequestedFilter("http://*/*", CoreWebView2WebResourceContext.All);
             web.WebResourceRequested += (_, e) =>
             {
+                if (IsModelDownload(e.Request)) return;
                 e.Response = e.Request.Uri == Home
                     ? env.CreateWebResourceResponse(Assembly.GetExecutingAssembly().GetManifestResourceStream("Paperkit.html"), 200, "OK",
-                        "Content-Type: text/html; charset=utf-8\r\nCache-Control: no-store\r\nContent-Security-Policy: default-src 'none'; script-src 'unsafe-inline' 'wasm-unsafe-eval' blob:; style-src 'unsafe-inline'; worker-src blob:; font-src data: blob:; img-src data: blob:")
+                        "Content-Type: text/html; charset=utf-8\r\nCache-Control: no-store\r\nContent-Security-Policy: default-src 'none'; script-src 'unsafe-inline' 'wasm-unsafe-eval' blob:; style-src 'unsafe-inline'; worker-src blob:; font-src data: blob:; img-src data: blob:; connect-src https://bergamot.s3.amazonaws.com/models/ https://huggingface.co/minishlab/potion-base-8M/ https://*.cdn.hf.co https://*.xethub.hf.co")
                     : env.CreateWebResourceResponse(null, 403, "Offline", "");
             };
             if (selfTest)
@@ -73,13 +74,27 @@ internal sealed class MainWindow : Form
         }
     }
 
+    private static bool IsModelDownload(CoreWebView2WebResourceRequest request)
+    {
+        if (request.Method != "GET" || !Uri.TryCreate(request.Uri, UriKind.Absolute, out var uri)
+            || uri.Scheme != "https" || !uri.IsDefaultPort) return false;
+        return uri.Host switch
+        {
+            "bergamot.s3.amazonaws.com" => uri.AbsolutePath.StartsWith("/models/", StringComparison.Ordinal),
+            "huggingface.co" => uri.AbsolutePath.StartsWith("/minishlab/potion-base-8M/", StringComparison.Ordinal) ||
+                               uri.AbsolutePath.StartsWith("/api/resolve-cache/models/minishlab/potion-base-8M/", StringComparison.Ordinal),
+            _ => uri.Host.EndsWith(".cdn.hf.co", StringComparison.OrdinalIgnoreCase) ||
+                 uri.Host.EndsWith(".xethub.hf.co", StringComparison.OrdinalIgnoreCase)
+        };
+    }
+
     // Exercise the packaged resources, PDF worker and export in the actual Windows host.
     private static async Task<bool> VerifyAsync(CoreWebView2 web)
     {
         var started = await web.ExecuteScriptAsync("""
             (() => {
               const cards = [...document.querySelectorAll('.card')];
-              if (cards.length !== 35) return false;
+              if (cards.length !== 37) return false;
               cards.find(c => c.querySelector('h4').textContent === 'Rotate PDF').click();
               return true;
             })()

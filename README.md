@@ -1,6 +1,6 @@
 # Paperkit
 
-A free, offline PDF toolkit for Windows and modern desktop browsers. Paperkit is a working name. This is the Phase 4 preview (0.4.0), with 35 local tools.
+A free, local PDF toolkit for Windows and modern desktop browsers. Paperkit is a working name. This is the Phase 5 preview (0.5.0), with 37 local tools.
 
 ![Paperkit visual editor showing a sample project brief](docs/editor.png)
 
@@ -10,7 +10,7 @@ Open a successful [Check Paperkit run](https://github.com/Harsh-9110/PaperKit/ac
 
 ## Try it
 
-Open **Paperkit.html** in a current version of Edge or Chrome. The file includes the app, fonts, conversion engines, PDF worker, OCR engine and three language packs. There is no setup, account or server.
+Open **Paperkit.html** in a current version of Edge or Chrome. The file includes the app, fonts, conversion engines, PDF worker, OCR engine and three OCR language packs. Translation and semantic summaries use optional one-time downloads. All document processing works offline.
 
 1. Drop a PDF on the home screen and choose a tool. Drop multiple PDFs to merge them or JPG and PNG files to make a PDF. Drop an Office document or an HTML file to preview it as a PDF.
 2. Check the file order, pages or settings. For ranges, enter values such as `1, 3-5`.
@@ -29,6 +29,31 @@ Press **Ctrl K** to search. The star on each tool adds it to Favorites.
 | Batch | Reusable workflows for rotating, watermarking and numbering groups of PDFs |
 | Scans and recovery | Scan to PDF, OCR PDF and Repair PDF |
 | Security | Protect PDF, Unlock PDF, Redact PDF and Digital signature |
+| Language | Summarize PDF and Translate PDF |
+
+### Phase 5 guide
+
+![Summary with page references beside a field report](docs/language.png)
+
+1. Open **Language** and select **Summarize PDF** or **Translate PDF**. Choose a document with selectable text. For scanned documents, first create a searchable copy using OCR PDF.
+2. Pick a method or language pair. Quick summary works immediately. For a model, choose **Download pack** once with an internet connection. Wait for **Ready offline** before disconnecting.
+3. Select pages, or leave the range empty for the entire document. Run the tool and click a page reference beside the result to inspect the original. For translations, choose **Edit** next to the page number to correct wording. Save as PDF, DOCX or UTF-8 text before leaving.
+4. To remove a pack, go back to **Settings**, select that pack and use the trash button. The Windows app and the browser store packs separately. Clearing site data or using a different browser profile can require another download.
+
+| Mode | One-time download | What it does |
+| --- | ---: | --- |
+| Quick summary | None | Scores sentences by recurring terms and reduces repetition |
+| Semantic summary | 29.0 MiB | Uses English sentence embeddings to choose central ideas from the selected pages |
+| English → Spanish / Spanish → English | 20.3 / 20.8 MiB | Translates selectable text by page |
+| English → French / French → English | 24.7 / 25.5 MiB | Translates selectable text by page |
+
+Summaries select original passages, up to the requested sentence count. They can miss important details. Translations are machine-generated reading copies. The result retains source page references and omits images, table layout and typesetting. Review names, numbers, technical terms and multi-column reading order. Pages with no text are flagged. Try a smaller page range for large files. The CPU handles both tools locally.
+
+#### Optional model downloads
+
+Paperkit requests only the files listed in `src/models.json` when you choose to download a pack. The provider receives a request for the selected pack, including your IP address. No file content, page numbers or document names are sent. Each pack is verified against pinned sizes and SHA-256 checksums before installation and again on use. Only the model data is stored in IndexedDB. Existing tools need no model downloads.
+
+[MinishLab Potion 8M](https://huggingface.co/minishlab/potion-base-8M) supplies the optional English embedding table and vocabulary via Hugging Face. [Bergamot](https://github.com/browsermt/bergamot-translator) supplies translation resources via its [model registry](https://bergamot.s3.amazonaws.com/models/index.json). The repository and preview packages exclude all five sets of weights. The [MPL-2.0 license](docs/Bergamot-LICENSE.txt) covers the bundled Bergamot runtime. The [upstream npm package](https://www.npmjs.com/package/@browsermt/bergamot-translator/v/0.4.9) supplies the worker and WebAssembly binary. See `vite.config.js` for the two changes to load the worker assets from the embedded app.
 
 ### Phase 4 guide
 
@@ -86,6 +111,14 @@ npm run build
 npm test
 ```
 
+For the optional live model tests, run the following in PowerShell after building. This downloads about 120 MiB in temporary browser contexts.
+
+```powershell
+$env:PAPERKIT_MODELS='live'
+npm test -- tests/phase5.spec.js
+Remove-Item Env:PAPERKIT_MODELS
+```
+
 The development server is optional. The release build creates one self-contained file at `dist/index.html`. The Playwright suite uses installed Edge by default and runs the production file offline with generated samples. To use Playwright Chromium, install its browser and set `PAPERKIT_BROWSER=chromium`.
 
 ```powershell
@@ -100,6 +133,7 @@ The Windows x64 build embeds the same HTML in a self-contained .NET WinForms exe
 
 - `src/pdf.ts` handles file parsing, page operations, rendering and export.
 - `src/convert.ts`, `src/openXml.ts` and `src/preservation.ts` handle document conversion and archival copies.
+- `src/language.ts`, `src/translate.ts` and `src/packs.ts` handle sentence selection, translation and model installation.
 - `src/catalog.ts` defines the searchable tool list.
 - `src/main.tsx` and `src/Workspace.tsx` implement the library and editing workflows.
 - `windows/` contains the Windows host and icon.

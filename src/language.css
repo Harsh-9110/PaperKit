@@ -1,0 +1,93 @@
+.studio.language {
+  grid-template-columns: minmax(0, 1fr) clamp(340px, 33vw, 470px);
+}
+.language .controls {
+  gap: 16px;
+  position: static;
+  max-height: none;
+}
+.languageTitle {
+  color: var(--purple);
+  gap: 9px;
+}
+.languageTitle h4 {
+  font-size: 17px;
+}
+.language .pack {
+  display: grid;
+  gap: 6px;
+  padding: 13px;
+  background: var(--pale);
+  border: 1px solid var(--edge);
+  border-radius: 11px;
+  font-size: 13px;
+}
+.language .pack .row:last-child {
+  color: var(--purple);
+  gap: 6px;
+}
+.language .pack .icon {
+  height: 25px;
+  width: 25px;
+}
+.language .reading {
+  max-height: clamp(250px, 46vh, 690px);
+  overflow: auto;
+  display: grid;
+  gap: 15px;
+  scrollbar-gutter: stable;
+  padding-right: 4px;
+}
+.language .reading > div + div {
+  border-top: 1px solid var(--edge);
+  padding-top: 14px;
+}
+.language .controls .reading p {
+  font-size: 14px;
+  line-height: 1.65;
+  color: inherit;
+  white-space: pre-wrap;
+}
+.sourcePage {
+  border-radius: 6px;
+  background: var(--soft);
+  font-size: 12px;
+  color: var(--muted);
+  padding: 4px 8px;
+  gap: 5px;
+  font-weight: 600;
+  margin-bottom: 6px;
+}
+.sourcePage[aria-current],
+.sourcePage:hover {
+  background: var(--lav);
+  color: var(--purple);
+}
+.language .exports {
+  display: grid;
+  gap: 7px;
+  grid-template-columns: minmax(0, 1fr) auto auto;
+}
+.language .exports button {
+  padding: 9px 12px;
+  font-size: 13px;
+}
+.language .job {
+  font-size: 13px;
+  color: var(--purple);
+  min-height: 44px;
+}
+@media (max-width: 740px) {
+  .studio.language {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .language .exports button {
+    padding: 8px 6px;
+  }
+}
+
+.language .editPassage {
+  float: right;
+  font-size: 13px;
+  padding: 4px;
+}

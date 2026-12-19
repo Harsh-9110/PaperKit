@@ -2,6 +2,7 @@ import { canLeave } from "./desk";
 import { useState, useEffect, useRef } from "react";
 import { createRoot } from "react-dom/client";
 import {
+  Languages,
   LayoutGrid,
   Star,
   FolderOpen,
@@ -38,6 +39,7 @@ const categories = [
   ["Convert", ArrowLeftRight],
   ["Edit", PenLine],
   ["Security", LockKeyhole],
+  ["Language", Languages],
 ] as const;
 const primary = [
   ["All tools", LayoutGrid],
@@ -81,15 +83,17 @@ function App() {
           title,
           desc,
           cat,
-          isImport(id) && id !== "htmlIn"
-            ? "office to pdf"
-            : id === "images"
-              ? "jpeg jpg png to pdf"
-              : id === "edit"
-                ? "highlight annotate draw insert"
-                : id === "forms"
-                  ? "acroform"
-                  : " ",
+          id === "summarize" || id === "translate"
+            ? "ai summary language translation offline"
+            : isImport(id) && id !== "htmlIn"
+              ? "office to pdf"
+              : id === "images"
+                ? "jpeg jpg png to pdf"
+                : id === "edit"
+                  ? "highlight annotate draw insert"
+                  : id === "forms"
+                    ? "acroform"
+                    : " ",
         ]
           .join(" ")
           .toLowerCase()
@@ -223,7 +227,7 @@ function App() {
           <div className="privacy">
             <ShieldCheck />
             <div>
-              <b>100% offline</b>
+              <b>Local processing</b>
               <span>Files stay on your device</span>
             </div>
           </div>
@@ -299,7 +303,7 @@ function App() {
                     <h1>
                       Your PDF toolkit<span>.</span>
                     </h1>
-                    <p>All the tools you need, free and offline.</p>
+                    <p>Free tools that work on your device.</p>
                     <div className="row">
                       <button
                         className="primary"
@@ -493,11 +497,13 @@ function Help({ close }: { close: () => void }) {
       </p>
       <div className="row">
         <LockKeyhole size={18} />
-        Paperkit 0.4 · Local processing
+        Paperkit 0.5 · Local processing
       </div>
       <p>
         Preferences, favorites and saved workflows stay on this device. Your
-        original files stay unchanged.
+        original files stay unchanged. Optional language packs require a
+        one-time download from Bergamot or Hugging Face. Documents stay on this
+        device.
       </p>
       <details>
         <summary>Third-party notices</summary>

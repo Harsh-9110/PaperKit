@@ -6,8 +6,18 @@ import { usePage, useExport, Pager, fitSheet } from "./desk";
 import { toPdf, convert, type Target, formats } from "./convert";
 import "./convert.css";
 
-function DocumentView({ input }: { input: Input }) {
-  const [num, go] = useState(1),
+export function DocumentView({
+  input,
+  pageNumber,
+  onPage,
+}: {
+  input: Input;
+  pageNumber?: number;
+  onPage?: (n: number) => void;
+}) {
+  const [current, setCurrent] = useState(1),
+    num = pageNumber ?? current,
+    go = onPage ?? setCurrent,
     [zoom, scale] = useState(100);
   const { page, failed } = usePage(input, num, 1400);
   return (

@@ -37,7 +37,7 @@ test.beforeEach(async ({ page }) => {
     );
   });
   await page.goto(app);
-  await expect(page.locator("article")).toHaveCount(35);
+  await expect(page.locator("article")).toHaveCount(37);
 });
 test.afterEach(async ({ page }) => {
   expect(await page.evaluate(() => window.violations)).toEqual([]);
@@ -81,7 +81,7 @@ test("offline home, search, favorites, list and file routing", async ({
   await page.getByLabel("List view").click();
   await page.locator(".brand").click();
   await page.locator(".hero input").setInputFiles(await fixture());
-  await expect(page.locator(".picker button")).toHaveCount(29);
+  await expect(page.locator(".picker button")).toHaveCount(31);
   await page.locator(".picker button").first().click();
   await expect(page.locator(".file")).toHaveCount(1);
   await page.locator(".back").click();

@@ -234,6 +234,34 @@ function wordPackage(
   );
   return zipSync(files);
 }
+export function readingDoc(
+  title: string,
+  label: string,
+  rows: { page: number; text: string }[],
+  missing: number[],
+) {
+  const marker = { color: "5A3ECC", bold: true, size: 21 };
+  let body =
+    para(run("PAPERKIT     /     " + label, marker)) +
+    para(run(title, { bold: true, size: 42 }));
+  let current = 0;
+  for (const row of rows) {
+    if (current !== row.page) {
+      current = row.page;
+      body += para(run("Page " + current, marker));
+    }
+    for (const line of row.text.split("\n"))
+      body += para(run(line, { size: 24 }));
+  }
+  if (missing.length)
+    body += para(
+      run("No text on pages " + missing.join(", "), {
+        italic: true,
+        color: "626879",
+      }),
+    );
+  return wordPackage(body, {}, []);
+}
 export function textDoc(pages: string[][]) {
   return wordPackage(
     pages

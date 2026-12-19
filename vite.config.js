@@ -55,6 +55,9 @@ const packages = [
   "@fontsource-variable/inter",
 ];
 const licenses =
+  "@browsermt/bergamot-translator 0.4.9 (MPL-2.0). Upstream source https://github.com/browsermt/bergamot-translator and https://www.npmjs.com/package/@browsermt/bergamot-translator/v/0.4.9. Local asset-loading changes in https://github.com/Harsh-9110/PaperKit/blob/main/vite.config.js.\n" +
+  fs.readFileSync("docs/Bergamot-LICENSE.txt", "utf8") +
+  "\n\n" +
   fs.readFileSync(
     "node_modules/@expo-google-fonts/arimo/LICENSE_FONT",
     "utf8",
@@ -112,8 +115,30 @@ const models = Object.fromEntries(
       .toString("base64"),
   ]),
 );
+// Keep the pinned Bergamot worker and its runtime in the offline HTML.
+// Only the model weights are downloaded. The two replacements supply local assets.
+const bergamotFile = (file, encoding = "utf8") =>
+  fs.readFileSync(
+    path.join("node_modules/@browsermt/bergamot-translator/worker", file),
+    encoding,
+  );
+const script = bergamotFile("bergamot-translator-worker.js");
+const wasm = bergamotFile("bergamot-translator-worker.wasm", "base64");
+const worker = bergamotFile("translator-worker.js")
+  .replace(
+    "await self.fetch(new URL('./bergamot-translator-worker.wasm', self.location))",
+    () =>
+      `new Response(Uint8Array.from(atob("${wasm}"), c=>c.charCodeAt(0)),{headers:{"Content-Type":"application/wasm"}})`,
+  )
+  .replace(
+    "self.importScripts('bergamot-translator-worker.js');",
+    () =>
+      `self.importScripts(URL.createObjectURL(new Blob([${JSON.stringify(script)}],{type:"text/javascript"})));`,
+  );
+if (!worker.includes(wasm) || !worker.includes(JSON.stringify(script)))
+  throw Error("Check the Bergamot worker asset imports.");
 const policy =
-  "default-src 'none'; script-src 'unsafe-inline' 'wasm-unsafe-eval' blob:; style-src 'unsafe-inline'; worker-src blob:; font-src data: blob:; img-src data: blob:";
+  "default-src 'none'; script-src 'unsafe-inline' 'wasm-unsafe-eval' blob:; style-src 'unsafe-inline'; worker-src blob:; font-src data: blob:; img-src data: blob:; connect-src https://bergamot.s3.amazonaws.com/models/ https://huggingface.co/minishlab/potion-base-8M/ https://*.cdn.hf.co https://*.xethub.hf.co";
 const offline = {
   name: "offline-policy",
   apply: "build",
@@ -130,6 +155,7 @@ export default defineConfig({
   plugins: [viteSingleFile(), offline],
   define: {
     __MODELS__: JSON.stringify(models),
+    __BERGAMOT__: JSON.stringify(worker),
     __ARIMO__: JSON.stringify(fontFiles),
     __NOTICES__: JSON.stringify(licenses),
   },

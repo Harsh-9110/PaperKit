@@ -13,7 +13,7 @@ test.beforeEach(async ({ page }) => {
     );
   });
   await page.goto(app);
-  await expect(page.locator("article")).toHaveCount(35);
+  await expect(page.locator("article")).toHaveCount(37);
 });
 test.afterEach(async ({ page }) => {
   expect(await page.evaluate(() => window.violations)).toEqual([]);

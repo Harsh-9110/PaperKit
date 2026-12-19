@@ -198,6 +198,20 @@ export const catalog = [
     "Convert",
     "pink",
   ],
+  [
+    "summarize",
+    "Summarize PDF",
+    "Find key sentences with page references.",
+    "Language",
+    "purple",
+  ],
+  [
+    "translate",
+    "Translate PDF",
+    "Read translated text alongside each page.",
+    "Language",
+    "green",
+  ],
 ] as const;
 export type Tool = (typeof catalog)[number];
 export type Id = Tool[0];

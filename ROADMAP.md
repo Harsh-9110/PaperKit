@@ -8,9 +8,17 @@ All shipped tools stay free. Each phase should work locally with representative 
 | 2 · Editing and forms (implemented) | Multi-object editor, image and shape annotations, freehand drawing, undo and redo, precise page crop, fillable form support, visual comparison and reusable batch workflows. | Offline integration tests and independent PDF rendering cover edited pages, rotation, crop boxes and interactive field values and appearances. |
 | 3 · Scans and document protection (implemented) | Scan import, deskew, local multilingual OCR, repair, password protection and opening with a supplied password, redaction and certificate-based signing. | Verify text search on real scans, reject wrong passwords, validate signatures independently and check that redacted text, images and hidden content cannot be recovered. |
 | 4 · Conversion (implemented) | Word, Excel and PowerPoint in both directions, HTML to PDF, image-only PDF/A-2b, PDF to Markdown and higher-fidelity image compression. | Compare layouts, fonts, tables and slide geometry against agreed samples. Validate PDF/A output with an independent validator. Review redistribution terms and bundle size for local engines. |
-| 5 · Local language tools | Optional downloadable language models for summarization and translation with page references and offline use after installation. | Check representative languages, result quality, supported hardware and model redistribution terms. Keep ordinary PDF operations independent of model downloads. |
+| 5 · Local language tools (implemented) | Optional downloadable language models for summarization and translation with page references and offline use after installation. | Check representative languages, result quality, supported hardware and model redistribution terms. Keep ordinary PDF operations independent of model downloads. |
 | 6 · GitHub release | Confirm final name and source license. Review dependencies, privacy notes, accessibility, memory use and release assets. Promote the verified preview to a tagged GitHub release. | Rebuild from a clean checkout, test exported files and verify downloads on a clean machine. |
 | 7 · Microsoft Store | Confirm publisher and app identity, package the tested Windows build, prepare screenshots, privacy page, support contact, store description and a free listing. | Validate install, update, uninstall, file saving and offline behavior with the signed package. Submit through the publisher account after release approval. |
+
+### Phase 5 verification
+
+Added a quick extractive summary, an optional English semantic summary and four translation directions between English and Spanish or French. Both tools link results to the original pages and export reading copies as PDF, DOCX or TXT.
+
+Offline tests exercise references, page ranges, scans, output files, cancellation and rejection of incorrect model bytes. The opt-in live suite downloads and installs all five packs in separate Edge contexts, reloads offline, checks expected words or numbers in the results and removes each pack. It ran on x64 Windows with 16 GB RAM using CPU inference. Minimum hardware requirements remain unmeasured. The samples cover short reports and simple sentences. Machine translation can still make mistakes.
+
+The [Potion model card](https://huggingface.co/minishlab/potion-base-8M) lists MIT. The [Bergamot runtime](https://github.com/browsermt/bergamot-translator) uses MPL-2.0. Translation data comes directly from the upstream registry. We ship the runtime and a file manifest, with no model weights. Review each model's redistribution terms before any future bundling. The standalone HTML now occupies about 27 MB.
 
 ### Phase 4 verification
 

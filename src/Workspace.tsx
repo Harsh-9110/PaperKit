@@ -1,3 +1,4 @@
+import { LanguageDesk } from "./LanguageDesk";
 import { importTypes, importer, isImport, isExport } from "./catalog";
 import { OfficeImport, PdfExport } from "./ConversionPanel";
 import { DocumentSecurity } from "./DocumentSecurity";
@@ -191,6 +192,8 @@ export function Workspace({
     source ||
     isExport(id) ||
     [
+      "summarize",
+      "translate",
       "protect",
       "unlock",
       "repair",
@@ -465,6 +468,8 @@ export function Workspace({
             <OfficeImport input={first} id={id} />
           ) : isExport(id) ? (
             <PdfExport input={first} tool={tool} />
+          ) : id === "summarize" || id === "translate" ? (
+            <LanguageDesk input={first} id={id} />
           ) : id === "scan" ? (
             <ScanDesk {...collection} />
           ) : id === "ocr" ? (

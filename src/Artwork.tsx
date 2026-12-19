@@ -4,6 +4,8 @@ import {
   Presentation,
   CodeXml,
   Heading1,
+  Languages,
+  ListFilter,
   Archive,
 } from "lucide-react";
 import {
@@ -112,6 +114,8 @@ const marks = {
   slidesOut: Presentation,
   htmlIn: CodeXml,
   markdown: Heading1,
+  summarize: ListFilter,
+  translate: Languages,
   archive: Archive,
   scan: Scan,
   ocr: WholeWord,
