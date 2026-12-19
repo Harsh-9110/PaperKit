@@ -1,3 +1,8 @@
+import { Editor } from "./Editor";
+import { Forms, Crop } from "./Documents";
+import { Compare, Batch } from "./Workflows";
+import { canLeave } from "./desk";
+import "./studio.css";
 import { useState, useRef, useEffect } from "react";
 import {
   ArrowLeft,
@@ -38,13 +43,11 @@ function Preview({
   page = 1,
   angle = 0,
   large = false,
-  onSize,
 }: {
   item: Input;
   page?: number;
   angle?: number;
   large?: boolean;
-  onSize?: (v: number) => void;
 }) {
   const ref = useRef<HTMLDivElement>(null);
   const [src, set] = useState<string>();
@@ -59,10 +62,9 @@ function Preview({
       if (!e.isIntersecting) return;
       observer.disconnect();
       render(item.view!, page, large ? 1100 : 220, angle)
-        .then(({ canvas, w }) => {
+        .then(({ canvas }) => {
           if (active) {
             set(canvas.toDataURL("image/jpeg", 0.9));
-            onSize?.(w);
           }
         })
         .catch(() => {
@@ -164,7 +166,6 @@ export function Workspace({
   const [result, ready] = useState<Result>();
   const [url, link] = useState("");
   const [over, hover] = useState(false);
-  const [pageWidth, measure] = useState(612);
   const picker = useRef<HTMLInputElement>(null);
   const data = useRef<Input[]>([]);
   const alive = useRef(true);
@@ -172,7 +173,14 @@ export function Workspace({
     images = id === "images",
     first = files[0],
     n = first?.count || 0;
-  const placing = id === "edit" || id === "sign";
+  const placing = id === "sign";
+  const [rev, bump] = useState(0);
+  const advanced = ["forms", "crop", "edit", "compare", "batch"].includes(id);
+  const collection = {
+    files,
+    add: choose,
+    remove: (i: number) => replace(files.filter((_, k) => k !== i)),
+  };
   const titlePick = images
     ? "Select images"
     : more
@@ -195,6 +203,9 @@ export function Workspace({
   }
   async function add(batch: File[]) {
     if (!batch.length || busy) return;
+    if (id === "compare" && files.length + batch.length > 2)
+      return warn("Select exactly two PDFs to compare.");
+    if (!more && first && !canLeave()) return;
     if (!more && batch.length > 1) return warn("Select one PDF at a time.");
     if (
       batch.some((f) =>
@@ -212,6 +223,7 @@ export function Workspace({
         return;
       }
       replace(more ? [...files, ...loaded] : loaded);
+      if (!more) bump((x) => x + 1);
       if (!more)
         settings({
           ...initial,
@@ -286,7 +298,7 @@ export function Workspace({
     );
   }
   function slider(
-    key: "size" | "opacity" | "margin" | "width",
+    key: "opacity" | "width",
     label: string,
     min: number,
     max: number,
@@ -294,7 +306,7 @@ export function Workspace({
     return (
       <label>
         {label} · {s[key]}
-        {key === "size" ? " pt" : "%"}
+        %
         <input
           type="range"
           min={min}
@@ -334,12 +346,21 @@ export function Workspace({
       <button className="back" onClick={back}>
         <ArrowLeft size={17} /> Back to tools
       </button>
-      <div className="toolTitle row">
+      <div
+        className={
+          first && advanced ? "toolTitle row compact" : "toolTitle row"
+        }
+      >
         <Glyph tool={tool} />
         <div>
           <h1>{title}</h1>
-          <p>{desc}</p>
+          <p>{first && advanced && !more ? first.file.name : desc}</p>
         </div>
+        {first && advanced && !more && (
+          <button className="secondary right" onClick={choose}>
+            Replace PDF
+          </button>
+        )}
       </div>
       <input
         hidden
@@ -375,6 +396,26 @@ export function Workspace({
             </p>
           )}
         </section>
+      ) : advanced ? (
+        <div key={rev} inert={!!busy}>
+          {error && (
+            <p className="error" role="alert">
+              {error}
+            </p>
+          )}
+          {busy && <p>{busy}</p>}
+          {id === "edit" ? (
+            <Editor input={first} />
+          ) : id === "crop" ? (
+            <Crop input={first} />
+          ) : id === "forms" ? (
+            <Forms input={first} />
+          ) : id === "compare" ? (
+            <Compare {...collection} />
+          ) : (
+            <Batch {...collection} />
+          )}
+        </div>
       ) : (
         <div className="workgrid">
           <section className="panel files" inert={!!busy}>
@@ -525,12 +566,7 @@ export function Workspace({
                         });
                       }}
                     >
-                      <Preview
-                        item={first}
-                        page={s.at.page}
-                        large
-                        onSize={measure}
-                      />
+                      <Preview item={first} page={s.at.page} large />
                       {placing && (
                         <div
                           className="target"
@@ -538,22 +574,15 @@ export function Workspace({
                             left: s.at.x * 100 + "%",
                             top: s.at.y * 100 + "%",
                             color: s.ink,
-                            width: id === "sign" ? s.width + "%" : "auto",
-                            fontSize: (100 * s.size) / pageWidth + "cqw",
+                            width: s.width + "%",
                           }}
                         >
-                          {id === "sign" && s.signature ? (
+                          {s.signature ? (
                             <img src={s.signature} alt="Signature" />
                           ) : (
-                            s.message || <Plus size={22} />
+                            <Plus size={22} />
                           )}
                         </div>
-                      )}
-                      {id === "crop" && (
-                        <div
-                          className="crop"
-                          style={{ inset: s.margin + "%" }}
-                        />
                       )}
                     </div>
                   </div>
@@ -650,15 +679,7 @@ export function Workspace({
                       [90, 180, 270],
                       ["90° clockwise", "180°", "90° counterclockwise"],
                     )}
-                  {id === "crop" && (
-                    <>
-                      {slider("margin", "Trim from each edge", 1, 40)}
-                      <p>
-                        Cropping hides content outside the margins. It can still
-                        be recovered.
-                      </p>
-                    </>
-                  )}
+
                   {(id === "jpg" || id === "png") &&
                     options(
                       "dpi",
@@ -679,7 +700,7 @@ export function Workspace({
                       "Top center",
                       "Top right",
                     ])}
-                  {(id === "edit" || id === "watermark") && (
+                  {id === "watermark" && (
                     <label>
                       Text
                       <input
@@ -690,8 +711,8 @@ export function Workspace({
                     </label>
                   )}
                   {id === "watermark" && slider("opacity", "Opacity", 5, 100)}
-                  {id === "edit" && slider("size", "Font size", 8, 72)}
-                  {["edit", "watermark", "number"].includes(id) && (
+
+                  {["watermark", "number"].includes(id) && (
                     <label>
                       Color
                       <input
@@ -715,9 +736,8 @@ export function Workspace({
                   )}
                   {placing && (
                     <p>
-                      Click on the preview to position your{" "}
-                      {id === "edit" ? "text" : "signature"} on page {s.at.page}
-                      . Placement is approximate.
+                      Click on the preview to position your signature on page{" "}
+                      {s.at.page}. Placement is approximate.
                     </p>
                   )}
                   {range && (

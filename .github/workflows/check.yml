@@ -24,3 +24,11 @@ jobs:
           $app = Start-Process -FilePath .\release\Paperkit.exe -ArgumentList '--self-test' -WindowStyle Hidden -PassThru
           if (-not $app.WaitForExit(60000)) { throw 'Windows self-test timed out' }
           if ($app.ExitCode -ne 0) { throw 'Windows self-test failed' }
+
+      - name: Bundle verified preview
+        run: node windows/package.mjs
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Paperkit-preview
+          path: release/package/
+          if-no-files-found: error

@@ -28,7 +28,13 @@ export const catalog = [
     "Convert",
     "pink",
   ],
-  ["edit", "Edit PDF", "Add text anywhere on a PDF page.", "Edit", "indigo"],
+  [
+    "edit",
+    "Edit PDF",
+    "Add text, images, drawings and shapes.",
+    "Edit",
+    "indigo",
+  ],
   ["sign", "Sign PDF", "Draw and place your signature.", "Edit", "green"],
   [
     "rotate",
@@ -52,7 +58,7 @@ export const catalog = [
     "purple",
   ],
   ["number", "Page numbers", "Number the pages in your PDF.", "Edit", "pink"],
-  ["crop", "Crop PDF", "Trim margins from PDF pages.", "Edit", "green"],
+  ["crop", "Crop PDF", "Adjust each edge of your PDF pages.", "Edit", "green"],
   [
     "extract",
     "Extract pages",
@@ -75,10 +81,26 @@ export const catalog = [
     "Convert",
     "blue",
   ],
+  ["forms", "Fill forms", "Complete interactive PDF fields.", "Edit", "green"],
+  [
+    "compare",
+    "Compare PDFs",
+    "See two versions and spot changes.",
+    "Edit",
+    "pink",
+  ],
+  [
+    "batch",
+    "Batch workflows",
+    "Run saved actions on multiple PDFs.",
+    "Organize",
+    "purple",
+  ],
 ] as const;
 export type Tool = (typeof catalog)[number];
 export type Id = Tool[0];
-export const multiple = (id: Id) => id === "images" || id === "merge";
+export const multiple = (id: Id) =>
+  ["images", "merge", "batch", "compare"].includes(id);
 export const imageFile = (file: File) => /\.(jpg|jpeg|png)$/i.test(file.name);
 export const format = (n: number) =>
   n < 1024

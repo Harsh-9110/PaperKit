@@ -24,12 +24,10 @@ export const initial = {
   compression: "safe",
   angle: 90,
   dpi: 144,
-  margin: 5,
   order: [] as { page: number; angle: number }[],
   message: "",
   opacity: 28,
   position: "Bottom center",
-  size: 20,
   ink: "#22223a",
   signature: "",
   width: 30,
@@ -118,7 +116,7 @@ const fileResult = (
   data: Uint8Array,
   type = "application/pdf",
 ): Result => ({ name, blob: new Blob([new Uint8Array(data)], { type }) });
-async function load(a: Input) {
+export async function load(a: Input) {
   try {
     return await PDFDocument.load(await a.file.arrayBuffer(), {
       updateMetadata: false,
@@ -139,7 +137,7 @@ async function copy(
   for (const p of pages) out.addPage(p);
   return out;
 }
-function markColor(s: string) {
+export function markColor(s: string) {
   return rgb(
     ...([1, 3, 5].map((i) => parseInt(s.slice(i, i + 2), 16) / 255) as [
       number,
@@ -155,6 +153,8 @@ export async function processFiles(
   s: Settings,
   report: (msg: string) => void,
 ): Promise<Result> {
+  if (["compare", "crop", "edit", "forms", "batch"].includes(id))
+    throw Error("Use the document workspace for this tool.");
   const first = files[0],
     n = first.count;
   const stem = first.file.name.replace(/\.[^.]+$/, "").slice(0, 120);
@@ -196,14 +196,12 @@ export async function processFiles(
             ? [595.28, 841.89]
             : [612, 792];
       const { width, height } = pic.scaleToFit(w, h);
-      out
-        .addPage([w, h])
-        .drawImage(pic, {
-          x: (w - width) / 2,
-          y: (h - height) / 2,
-          width,
-          height,
-        });
+      out.addPage([w, h]).drawImage(pic, {
+        x: (w - width) / 2,
+        y: (h - height) / 2,
+        width,
+        height,
+      });
     }
     return save(out);
   }
@@ -321,7 +319,7 @@ export async function processFiles(
     return save(await copy(src, keep));
   }
   const font = await src.embedFont(StandardFonts.Helvetica);
-  if ((id === "edit" || id === "watermark") && !s.message.trim())
+  if (id === "watermark" && !s.message.trim())
     throw Error("Enter the text to add.");
   if (id === "sign" && !s.signature) throw Error("Draw a signature first.");
   const sig = id === "sign" ? await src.embedPng(s.signature) : null;
@@ -342,12 +340,8 @@ export async function processFiles(
       page.setRotation(degrees((r + s.angle) % 360));
       continue;
     }
-    if (id === "crop") {
-      const d = s.margin / 100;
-      page.setCropBox(x + w * d, y + h * d, w * (1 - 2 * d), h * (1 - 2 * d));
-      continue;
-    }
-    if ((id === "edit" || id === "sign") && s.at.page !== i + 1) continue;
+
+    if (id === "sign" && s.at.page !== i + 1) continue;
     if (sig) {
       const width = Math.min((W * s.width) / 100, (H * sig.width) / sig.height),
         height = (width * sig.height) / sig.width;
@@ -371,7 +365,7 @@ export async function processFiles(
       );
     }
     const size = Math.min(
-      id === "number" ? 12 : id === "watermark" ? 65 : s.size,
+      id === "number" ? 12 : 65,
       (W * 0.94) / units,
       H * 0.75,
     );
@@ -381,12 +375,6 @@ export async function processFiles(
     if (id === "number") {
       v = s.position.startsWith("Top") ? H - 30 : 22;
       if (s.position.endsWith("right")) u = W - len - 24;
-    } else if (id === "edit") {
-      u = Math.min(W - len, Math.max(0, W * s.at.x - len / 2));
-      v = Math.min(
-        H - size,
-        Math.max(size * 0.22, H * (1 - s.at.y) - size * 0.35),
-      );
     }
     page.drawText(label, {
       ...point(u, v),

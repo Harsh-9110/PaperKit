@@ -1,3 +1,4 @@
+import { Columns2, ListChecks, Workflow } from "lucide-react";
 import {
   ArrowDownToLine,
   ArrowUpFromLine,
@@ -86,6 +87,9 @@ export function Flight() {
 }
 
 const marks = {
+  forms: ListChecks,
+  compare: Columns2,
+  batch: Workflow,
   merge: ArrowDownToLine,
   split: ArrowUpFromLine,
   compress: Minimize2,

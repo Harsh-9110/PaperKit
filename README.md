@@ -1,6 +1,12 @@
 # Paperkit
 
-A free, offline PDF toolkit for Windows and modern desktop browsers. Paperkit is a working name. This repository contains the Phase 1 preview.
+A free, offline PDF toolkit for Windows and modern desktop browsers. Paperkit is a working name. This is the Phase 2 preview (0.2.0), with 19 local tools.
+
+![Paperkit visual editor showing a sample project brief](docs/editor.png)
+
+### Get a preview build
+
+Open a successful [Check Paperkit run](https://github.com/Harsh-9110/PaperKit/actions/workflows/check.yml) and download **Paperkit-preview** from its artifacts. Extract it first. The standalone HTML works without installing the Windows app. The x64 executable is an unsigned development build.
 
 ## Try it
 
@@ -19,12 +25,22 @@ Press **Ctrl K** to search. The star on each tool adds it to Favorites.
 | Organize | Merge, split, rotate, organize, extract and remove pages |
 | Optimize | Compression with a lossless rewrite and two image-based settings |
 | Convert | JPG or PNG to PDF, PDF to JPG, PDF to PNG, PDF to text |
-| Edit | Add text, draw a signature, add a watermark, number pages and crop margins |
+| Edit | Visual PDF editor, drawn signatures, watermark, page numbering, precise crop, fill forms and compare PDFs |
+| Batch | Reusable workflows for rotating, watermarking and numbering groups of PDFs |
+
+### Phase 2 guide
+
+- **Edit PDF** — Choose Text and click the page, or drag to draw a line, rectangle, ellipse, highlight or freehand mark. Image inserts a PNG or JPEG. Move a selected object by dragging it, resize with the purple handle and change the layer order in the properties panel. Use the page controls to keep editing the same document.
+- **Shortcuts** — Ctrl Z undoes and Ctrl Y redoes while the page has focus. Arrow keys move a selection by one point. Hold Shift for ten. Delete removes it. Undo history lasts for the editing session and retains up to 80 changes.
+- **Fill forms** — Complete standard AcroForm text fields, checkboxes, radio groups, dropdowns and list boxes. Check the preview before saving. The fields remain interactive. XFA, password fields, creating new form fields and certificate signing are outside this phase.
+- **Crop PDF** — Drag each edge or enter independent percentages. Set a page range or apply the margins throughout the file.
+- **Compare PDFs** — Select two files from the tool. Step through matched page numbers side by side or highlight changed pixels in pink. Visual comparison is approximate and cannot identify changes to hidden data or realign inserted pages.
+- **Batch workflows** — Select one or more PDFs. Combine rotation, watermarking and numbering to create one output PDF per input in a ZIP. Save named settings for reuse on the same device. Saved profiles include the watermark text.
 
 ### Limits to know before using it
 
 - Work on copies of unsigned, unencrypted files. Changes can invalidate signatures, and page copying can lose links, forms, document outlines and other metadata.
-- Edit adds a single text overlay. It does not change existing paragraphs. Added text is limited to the built-in font's Western Latin character set. Sign applies a drawn image. It does not create a certificate signature. Check placement in the exported file.
+- Edits are added to the page as new content. Existing paragraphs cannot be rewritten. After export, added objects are no longer separate editor layers. Added text is limited to the built-in font's Western Latin character set. Sign applies a drawn image. It does not create a certificate signature. Check placement in the exported file.
 - Cropping only changes the visible area. It does not remove sensitive information.
 - Image-based compression loses selectable text, links, accessibility tags and forms. Some files are already optimized and cannot shrink. The app reports that outcome.
 - PDF to text requires selectable text. OCR, password support and Office conversion are planned. See [the roadmap](ROADMAP.md).
@@ -49,6 +65,8 @@ $testProcess = Start-Process -FilePath .\release\Paperkit.exe -ArgumentList '--s
 $testProcess.ExitCode
 ```
 
+Run `node windows/package.mjs` after a Windows build to gather the executable, standalone HTML, documentation and runtime notices in `release/package`.
+
 The Windows x64 build embeds the same HTML in a self-contained .NET WinForms executable. WebView2 serves the embedded resource at a virtual address. The hidden self-test opens a generated document and checks preview and rotation. Exit code 0 means it passed. Unsigned builds can be blocked by Application Control. Use the standalone HTML preview in that case.
 
 - `src/pdf.ts` handles file parsing, page operations, rendering and export.
@@ -59,6 +77,6 @@ The Windows x64 build embeds the same HTML in a self-contained .NET WinForms exe
 
 ## Privacy and distribution
 
-The app processes document data in memory and has no upload service, analytics, subscription checks or daily limits. It stores favorites and display preferences locally. Saved downloads, browser history, operating system caches and WebView2 profile data can remain on disk. Third-party web component notices are included under Help & shortcuts. The Windows preview archive includes runtime notices.
+The app processes document data in memory and has no upload service, analytics, subscription checks or daily limits. It stores favorites, display preferences and explicitly saved batch settings locally. Saved downloads, browser history, operating system caches and WebView2 profile data can remain on disk. Third-party web component notices are included under Help & shortcuts. The Windows preview archive includes runtime notices.
 
-The project is prepared for a later GitHub push. No publishing credentials or signing keys belong in the repository. Decide on a source license, publisher identity and release name before a public release.
+Source and tests are pushed to [Harsh-9110/PaperKit](https://github.com/Harsh-9110/PaperKit) at each completed phase. The CI workflow runs the offline tests and packaged Windows self-test and bundles a preview. Publisher identity, release name and source licensing are still open. Keep signing keys out of Git.

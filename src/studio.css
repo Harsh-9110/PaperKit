@@ -1,0 +1,367 @@
+.workspace:has(.studio, .compare) {
+  min-height: 0;
+}
+.toolTitle.compact {
+  margin: 17px 0 22px;
+}
+.toolTitle.compact > div {
+  min-width: 0;
+}
+.compact p {
+  max-width: 50vw;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  font-size: 13px;
+}
+.compact h1 {
+  font-size: 25px;
+}
+.compact button {
+  font-size: 13px;
+  flex: none;
+  min-height: 38px;
+  padding: 8px 14px;
+}
+.studio {
+  gap: 18px;
+  grid-template-columns: minmax(0, 1fr) clamp(280px, 23vw, 335px);
+}
+.studio .controls {
+  padding: 20px;
+  gap: 16px;
+  max-height: calc(100vh - 40px);
+  overflow: auto;
+}
+.studio .settings {
+  gap: 13px;
+}
+.studio .controls p {
+  font-size: 13px;
+}
+.studio .controls small {
+  color: var(--muted);
+  text-align: center;
+}
+.studio > section {
+  min-width: 0;
+}
+.canvasPanel {
+  overflow: hidden;
+  padding: 0;
+}
+.toolsBar {
+  display: flex;
+  gap: 3px;
+  align-items: center;
+  flex-wrap: wrap;
+  padding: 10px 12px;
+  border-bottom: 1px solid var(--edge);
+  background: var(--bg);
+}
+.toolsBar button {
+  padding: 8px;
+  min-width: 34px;
+  height: 46px;
+  flex-direction: column;
+  gap: 4px;
+  font-size: 11px;
+  font-weight: 530;
+  color: var(--muted);
+  border-radius: 8px;
+}
+.toolsBar .row {
+  gap: 1px;
+}
+.toolsBar .row button svg {
+  width: 18px;
+}
+.toolsBar button[aria-pressed="true"],
+.layers button[aria-pressed="true"] {
+  background: var(--lav);
+  color: var(--purple);
+}
+.toolsBar button:hover:not(:disabled),
+.layers button:hover {
+  background: var(--soft);
+  color: var(--purple);
+}
+.docNav {
+  padding: 8px 12px;
+  font-size: 13px;
+  font-weight: 550;
+  gap: 5px;
+}
+.docNav .icon svg {
+  width: 17px;
+}
+.docNav .right {
+  margin-left: auto;
+}
+.board {
+  padding: 24px 6%;
+  background: var(--soft);
+  overflow: auto;
+  max-height: clamp(400px, 66vh, 980px);
+  min-height: 240px;
+  overscroll-behavior: contain;
+}
+.sheet.art {
+  max-width: none;
+  position: relative;
+  margin: auto;
+  box-shadow: 0 2px 10px #1a12351a;
+  user-select: none;
+}
+.art > svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  touch-action: none;
+}
+.art .preview img {
+  display: block;
+  width: 100%;
+}
+.studio textarea {
+  color: inherit;
+  background: var(--bg);
+  border: 1px solid var(--edge);
+  font-size: 14px;
+  line-height: 1.5;
+  font-family: inherit;
+  font-weight: 400;
+  width: 100%;
+  resize: vertical;
+  padding: 10px;
+  border-radius: 8px;
+}
+.studio .settings label {
+  min-width: 0;
+}
+.colors {
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.colors button {
+  height: 21px;
+  width: 21px;
+  border-radius: 50%;
+}
+.colors button[aria-pressed="true"] {
+  outline: 1px solid var(--muted);
+  outline-offset: 3px;
+}
+.colors input[type="color"] {
+  width: 30px;
+  height: 30px;
+  padding: 1px 3px;
+  margin-left: auto;
+}
+.edits {
+  gap: 5px;
+  background: var(--pale);
+  padding: 5px;
+  border-radius: 10px;
+}
+.layers,
+.fields {
+  max-height: 26vh;
+  overflow: auto;
+}
+.layers button {
+  display: flex;
+  width: 100%;
+  gap: 10px;
+  justify-content: flex-start;
+  padding: 10px;
+  text-align: left;
+  font-size: 13px;
+  border-radius: 8px;
+}
+.layers span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.layers i {
+  width: 9px;
+  height: 9px;
+  flex: none;
+  border-radius: 3px;
+}
+.fields {
+  max-height: 44vh;
+  padding: 4px;
+}
+.settings .check {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+}
+.check input[type="checkbox"] {
+  width: 17px;
+  height: 17px;
+  margin: 0;
+  flex: none;
+}
+.two {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 14px;
+}
+.edge {
+  position: absolute;
+  touch-action: none;
+  background: transparent;
+}
+.edge:after {
+  content: "";
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  width: 28px;
+  height: 8px;
+  background: #6846ee;
+  border: 2px solid white;
+  border-radius: 5px;
+}
+.edge.top,
+.edge.bottom {
+  left: 0;
+  right: 0;
+  height: 20px;
+  cursor: ns-resize;
+}
+.edge.left,
+.edge.right {
+  top: 0;
+  bottom: 0;
+  width: 20px;
+  cursor: ew-resize;
+}
+.edge.left:after,
+.edge.right:after {
+  width: 8px;
+  height: 28px;
+}
+.edge.top {
+  top: -10px;
+}
+.edge.bottom {
+  bottom: -10px;
+}
+.edge.left {
+  left: -10px;
+}
+.edge.right {
+  right: -10px;
+}
+.presets {
+  margin-top: 16px;
+  overflow-wrap: anywhere;
+}
+.presets .link {
+  min-width: 0;
+  display: block;
+  text-align: left;
+}
+.compareHead {
+  flex-wrap: wrap;
+  padding: 6px 0;
+  gap: 12px;
+}
+.compareHead b {
+  font-weight: 540;
+  font-size: 13px;
+  color: var(--muted);
+}
+.compareHead button:not(.link) {
+  min-height: 36px;
+  font-size: 13px;
+  padding: 8px 14px;
+}
+.compare .board {
+  padding: 16px 2%;
+  border-radius: 12px;
+  margin-bottom: 12px;
+}
+.pair {
+  display: flex;
+  justify-content: center;
+  gap: 14px;
+  margin: auto;
+}
+.pair > div {
+  min-width: 0;
+  flex: 1;
+}
+.pair strong {
+  display: block;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  overflow: hidden;
+  margin: 0 0 10px;
+  font-weight: 540;
+}
+.pair img {
+  display: block;
+  width: 100%;
+  box-shadow: 0 1px 5px #11082b1a;
+}
+.pair > img {
+  max-width: 74%;
+}
+@media (max-width: 1250px) {
+  .toolsBar button span {
+    display: none;
+  }
+  .toolsBar button {
+    height: 35px;
+  }
+  .studio .controls {
+    padding: 15px;
+  }
+  .board {
+    padding: 16px;
+  }
+}
+@media (max-width: 740px) {
+  .studio {
+    grid-template-columns: 1fr;
+  }
+  .compact .glyph {
+    display: none;
+  }
+  .studio .controls {
+    max-height: none;
+  }
+  .toolsBar {
+    gap: 0;
+    padding: 6px;
+  }
+  .compact p {
+    max-width: 42vw;
+  }
+  .toolsBar button {
+    min-width: 29px;
+    padding: 6px;
+  }
+  .docNav {
+    gap: 2px;
+  }
+  .board {
+    max-height: 60vh;
+  }
+  .studio .canvasPanel {
+    position: relative;
+  }
+  .pair > img {
+    max-width: 100%;
+  }
+  .compareHead .right {
+    margin-left: 0;
+  }
+}

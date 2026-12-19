@@ -1,3 +1,4 @@
+import { canLeave } from "./desk";
 import { useState, useEffect, useRef } from "react";
 import { createRoot } from "react-dom/client";
 import {
@@ -75,7 +76,18 @@ function App() {
   const page = query.trim() ? "Search results" : section;
   const visible = catalog.filter(([id, title, desc, cat]) =>
     query.trim()
-      ? [title, desc, cat, id === "images" ? "jpeg jpg png to pdf" : ""]
+      ? [
+          title,
+          desc,
+          cat,
+          id === "images"
+            ? "jpeg jpg png to pdf"
+            : id === "edit"
+              ? "highlight annotate draw insert"
+              : id === "forms"
+                ? "acroform"
+                : " ",
+        ]
           .join(" ")
           .toLowerCase()
           .includes(query.trim().toLowerCase())
@@ -87,6 +99,7 @@ function App() {
       (a, b) => a[1].localeCompare(b[1]) * (sort === "A to Z" ? 1 : -1),
     );
   function go(to: string) {
+    if (!canLeave()) return;
     select(to);
     search("");
     showMenu(false);
@@ -460,17 +473,18 @@ function Help({ close }: { close: () => void }) {
         Multiple exports are bundled into a ZIP file.
       </p>
       <p>
-        Save your result before switching tools. Edits may invalidate digital
-        signatures and affect forms, bookmarks and links. Use unsigned,
-        unencrypted copies.
+        Use Ctrl Z and Ctrl Y to undo and redo in the editor. Arrow keys nudge a
+        selected object. Save your result before switching tools. Edits may
+        invalidate digital signatures and affect forms, bookmarks and links. Use
+        unsigned, unencrypted copies.
       </p>
       <div className="row">
         <LockKeyhole size={18} />
-        Paperkit 0.1 · Local processing
+        Paperkit 0.2 · Local processing
       </div>
       <p>
-        Only preferences and favorite tools are saved by the app. Your original
-        files stay unchanged.
+        Preferences, favorites and saved workflows stay on this device. Your
+        original files stay unchanged.
       </p>
       <details>
         <summary>Third-party notices</summary>
