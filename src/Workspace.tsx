@@ -1,3 +1,5 @@
+import { importTypes, importer, isImport, isExport } from "./catalog";
+import { OfficeImport, PdfExport } from "./ConversionPanel";
 import { DocumentSecurity } from "./DocumentSecurity";
 import { ScanDesk, OcrDesk } from "./Scans";
 import { Redact } from "./Redact";
@@ -179,30 +181,41 @@ export function Workspace({
     n = first?.count || 0;
   const placing = id === "sign";
   const [rev, bump] = useState(0);
-  const advanced = [
-    "protect",
-    "unlock",
-    "repair",
-    "certificate",
-    "scan",
-    "ocr",
-    "redact",
-    "forms",
-    "crop",
-    "edit",
-    "compare",
-    "batch",
-  ].includes(id);
+  const source = isImport(id) ? importTypes[id] : undefined;
+  const typeLabel = source
+    ?.replaceAll(".", "")
+    .split(",")
+    .join(" or ")
+    .toUpperCase();
+  const advanced =
+    source ||
+    isExport(id) ||
+    [
+      "protect",
+      "unlock",
+      "repair",
+      "certificate",
+      "scan",
+      "ocr",
+      "redact",
+      "forms",
+      "crop",
+      "edit",
+      "compare",
+      "batch",
+    ].includes(id);
   const collection = {
     files,
     add: choose,
     remove: (i: number) => replace(files.filter((_, k) => k !== i)),
   };
-  const titlePick = images
-    ? "Select images"
-    : more
-      ? "Select PDFs"
-      : "Select PDF";
+  const titlePick = source
+    ? "Select file"
+    : images
+      ? "Select images"
+      : more
+        ? "Select PDFs"
+        : "Select PDF";
   function change(options: Partial<Settings>) {
     settings((old) => ({ ...old, ...options }));
     warn("");
@@ -223,20 +236,33 @@ export function Workspace({
     if (id === "compare" && files.length + batch.length > 2)
       return warn("Select exactly two PDFs to compare.");
     if (!more && first && !canLeave()) return;
-    if (!more && batch.length > 1) return warn("Select one PDF at a time.");
+    if (!more && batch.length > 1)
+      return warn(
+        source ? "Select one document at a time." : "Select one PDF at a time.",
+      );
     if (
       batch.some((f) =>
-        images ? !imageFile(f) : !f.name.toLowerCase().endsWith(".pdf"),
+        source
+          ? importer(f) !== id
+          : images
+            ? !imageFile(f)
+            : !f.name.toLowerCase().endsWith(".pdf"),
       )
     )
-      return warn(images ? "Use JPG or PNG images." : "Choose a PDF file.");
+      return warn(
+        source
+          ? "Choose a file in " + typeLabel + " format."
+          : images
+            ? "Use JPG or PNG images."
+            : "Choose a PDF file.",
+      );
     const loaded: Input[] = [];
     status("Opening files…");
     warn("");
     try {
       for (const f of batch)
         loaded.push(
-          id === "unlock" || id === "repair"
+          source || id === "unlock" || id === "repair"
             ? { file: f, count: 0 }
             : await open(f, images),
         );
@@ -380,7 +406,7 @@ export function Workspace({
         </div>
         {first && advanced && !more && (
           <button className="secondary right" onClick={choose}>
-            Replace PDF
+            {source ? "Replace file" : "Replace PDF"}
           </button>
         )}
       </div>
@@ -388,7 +414,7 @@ export function Workspace({
         hidden
         type="file"
         ref={picker}
-        accept={images ? ".jpg,.png,.jpeg" : ".pdf"}
+        accept={source || (images ? ".jpg,.png,.jpeg" : ".pdf")}
         multiple={more}
         onChange={(e) => {
           void add([...e.target.files!]);
@@ -399,18 +425,22 @@ export function Workspace({
         <section className="drop">
           <Upload size={36} />
           <h2>
-            {images
-              ? "Drop images here"
-              : more
-                ? "Drop PDF files here"
-                : "Drop a PDF here"}
+            {source
+              ? "Drop a file here"
+              : images
+                ? "Drop images here"
+                : more
+                  ? "Drop PDF files here"
+                  : "Drop a PDF here"}
           </h2>
           <p>
-            {id === "scan"
-              ? "Scan files or photos · JPG or PNG"
-              : images
-                ? "JPG or PNG"
-                : "PDF files"}{" "}
+            {source
+              ? typeLabel
+              : id === "scan"
+                ? "Scan files or photos · JPG or PNG"
+                : images
+                  ? "JPG or PNG"
+                  : "PDF files"}{" "}
             · Processed on your device
           </p>
           <button className="primary" disabled={!!busy} onClick={choose}>
@@ -431,7 +461,11 @@ export function Workspace({
             </p>
           )}
           {busy && <p>{busy}</p>}
-          {id === "scan" ? (
+          {isImport(id) ? (
+            <OfficeImport input={first} id={id} />
+          ) : isExport(id) ? (
+            <PdfExport input={first} tool={tool} />
+          ) : id === "scan" ? (
             <ScanDesk {...collection} />
           ) : id === "ocr" ? (
             <OcrDesk input={first} />
@@ -696,17 +730,20 @@ export function Workspace({
                       {options(
                         "compression",
                         "Compression",
-                        ["safe", "balanced", "small"],
+                        ["safe", "images", "balanced", "small"],
                         [
                           "Lossless rewrite",
+                          "Optimize photos · keep text",
                           "Balanced · 135 dpi",
                           "Smallest · 85 dpi",
                         ],
                       )}
                       <p>
-                        {s.compression === "safe"
-                          ? "Keeps text selectable. Already optimized files may not shrink."
-                          : "Converts pages to images. Selectable text, links and form fields will be lost."}
+                        {s.compression === "images"
+                          ? "Recompresses large RGB photos at high quality while preserving text, links and vector graphics."
+                          : s.compression === "safe"
+                            ? "Keeps text selectable. Already optimized files may not shrink."
+                            : "Converts pages to images. Selectable text, links and form fields will be lost."}
                       </p>
                     </>
                   )}

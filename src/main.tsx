@@ -28,7 +28,7 @@ import {
 import "@fontsource-variable/inter/index.css";
 import "./style.css";
 import { Logo, Flight, Glyph } from "./Artwork";
-import { catalog, imageFile, type Tool } from "./catalog";
+import { catalog, imageFile, importer, isImport, type Tool } from "./catalog";
 import { Workspace } from "./Workspace";
 
 declare const __NOTICES__: string;
@@ -81,13 +81,15 @@ function App() {
           title,
           desc,
           cat,
-          id === "images"
-            ? "jpeg jpg png to pdf"
-            : id === "edit"
-              ? "highlight annotate draw insert"
-              : id === "forms"
-                ? "acroform"
-                : " ",
+          isImport(id) && id !== "htmlIn"
+            ? "office to pdf"
+            : id === "images"
+              ? "jpeg jpg png to pdf"
+              : id === "edit"
+                ? "highlight annotate draw insert"
+                : id === "forms"
+                  ? "acroform"
+                  : " ",
         ]
           .join(" ")
           .toLowerCase()
@@ -117,6 +119,12 @@ function App() {
   }
   function pick(files: File[]) {
     if (!files.length) return;
+    const source = importer(files[0]);
+    if (source && files.length === 1)
+      return start(
+        catalog.find((t) => t[0] === source)!,
+        files,
+      );
     if (files.every(imageFile))
       return start(
         catalog.find((t) => t[0] === "images")!,
@@ -124,7 +132,7 @@ function App() {
       );
     if (!files.every((f) => /\.pdf$/i.test(f.name)))
       return warn(
-        "Select PDFs together, or choose JPG and PNG images separately.",
+        "Choose one Office or HTML document, a set of PDFs, or JPG and PNG images.",
       );
     if (files.length > 1) return start(catalog[0], files);
     setBatch(files);
@@ -307,7 +315,7 @@ function App() {
                     hidden
                     type="file"
                     multiple
-                    accept=".pdf,.jpg,.jpeg,.png"
+                    accept=".pdf,.jpg,.jpeg,.png,.doc,.docx,.xls,.xlsx,.ppt,.pptx,.html,.htm"
                     ref={input}
                     onChange={(e) => {
                       pick([...e.target.files!]);
@@ -402,7 +410,7 @@ function App() {
               )}
               {drag && (
                 <div className="dropOverlay">
-                  <Plus /> Drop PDFs or images here
+                  <Plus /> Drop documents or images here
                 </div>
               )}
             </>
@@ -429,7 +437,9 @@ function App() {
         </p>
         <div className="picker">
           {catalog
-            .filter((t) => t[0] !== "images" && t[0] !== "scan")
+            .filter(
+              (t) => !isImport(t[0]) && t[0] !== "images" && t[0] !== "scan",
+            )
             .map((t) => (
               <button
                 key={t[0]}
@@ -466,8 +476,9 @@ function Help({ close }: { close: () => void }) {
         search.
       </p>
       <p>
-        Drop one PDF on the home screen to choose a tool. Drop several PDFs to
-        merge them, or images to make a PDF.
+        Drop an Office or HTML file to convert it to PDF. Drop one PDF on the
+        home screen to choose a tool. Drop several PDFs to merge them, or images
+        to make a PDF.
       </p>
       <p>
         Use commas to separate pages and hyphens for ranges, such as 1, 3-5.
@@ -482,7 +493,7 @@ function Help({ close }: { close: () => void }) {
       </p>
       <div className="row">
         <LockKeyhole size={18} />
-        Paperkit 0.3 · Local processing
+        Paperkit 0.4 · Local processing
       </div>
       <p>
         Preferences, favorites and saved workflows stay on this device. Your

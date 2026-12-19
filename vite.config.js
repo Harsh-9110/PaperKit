@@ -3,6 +3,30 @@ import { viteSingleFile } from "vite-plugin-singlefile";
 import fs from "node:fs";
 import path from "node:path";
 const packages = [
+  "reamkit",
+  "@expo-google-fonts/arimo",
+  "pptxgenjs",
+  "jszip",
+  "parse5",
+  "entities",
+  "fast-xml-parser",
+  "fast-xml-builder",
+  "anynum",
+  "is-unsafe",
+  "path-expression-matcher",
+  "strnum",
+  "xml-naming",
+  "core-util-is",
+  "immediate",
+  "inherits",
+  "lie",
+  "process-nextick-args",
+  "readable-stream",
+  "safe-buffer",
+  "setimmediate",
+  "string_decoder",
+  "util-deprecate",
+
   "@libpdf/core",
   "@libpdf/core/node_modules/pako",
   "@noble/ciphers",
@@ -31,13 +55,19 @@ const packages = [
   "@fontsource-variable/inter",
 ];
 const licenses =
+  fs.readFileSync(
+    "node_modules/@expo-google-fonts/arimo/LICENSE_FONT",
+    "utf8",
+  ) +
+  "\n\n" +
+  "@nodable/entities 3.1.0 by Amit Gupta (MIT). See the MIT terms under fast-xml-parser.\n\n" +
   "Tesseract OCR trained data for English, French and Spanish (tessdata, Apache-2.0), distributed by @tesseract.js-data (MIT).\n\n" +
   packages
     .map((pkg) => {
       const dir = path.join("node_modules", pkg);
       const name = fs
         .readdirSync(dir)
-        .find((f) => /^license(\.(md|txt))?$/i.test(f));
+        .find((f) => /^license(\.(md|txt|markdown))?$/i.test(f));
       const version = JSON.parse(
         fs.readFileSync(path.join(dir, "package.json"), "utf8"),
       ).version;
@@ -50,6 +80,22 @@ const licenses =
       );
     })
     .join("\n\n");
+const fontFiles = [
+  "400Regular",
+  "700Bold",
+  "400Regular_Italic",
+  "700Bold_Italic",
+].map((name) =>
+  fs
+    .readFileSync(
+      path.join(
+        "node_modules/@expo-google-fonts/arimo",
+        name,
+        "Arimo_" + name + ".ttf",
+      ),
+    )
+    .toString("base64"),
+);
 const models = Object.fromEntries(
   ["eng", "spa", "fra"].map((lang) => [
     lang,
@@ -84,6 +130,7 @@ export default defineConfig({
   plugins: [viteSingleFile(), offline],
   define: {
     __MODELS__: JSON.stringify(models),
+    __ARIMO__: JSON.stringify(fontFiles),
     __NOTICES__: JSON.stringify(licenses),
   },
   build: {

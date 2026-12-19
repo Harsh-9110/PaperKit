@@ -1,0 +1,38 @@
+.conversion .formatRow {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  border-radius: 12px;
+  background: var(--pale);
+  padding: 16px;
+  justify-content: center;
+}
+.formatRow b {
+  font-size: 13px;
+  letter-spacing: 0.025em;
+  padding: 7px 10px;
+  background: var(--bg);
+  border: 1px solid var(--edge);
+  border-radius: 7px;
+}
+.formatRow b:last-child {
+  background: var(--lav);
+  color: var(--purple);
+  border-color: transparent;
+}
+.formatRow span {
+  font-size: 20px;
+  color: var(--muted);
+}
+.conversion summary {
+  cursor: pointer;
+  font-weight: 560;
+  font-size: 13px;
+}
+.conversion details p {
+  padding: 7px 0;
+}
+.conversion select {
+  min-width: 0;
+  max-width: 100%;
+}

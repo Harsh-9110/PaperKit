@@ -79,7 +79,7 @@ internal sealed class MainWindow : Form
         var started = await web.ExecuteScriptAsync("""
             (() => {
               const cards = [...document.querySelectorAll('.card')];
-              if (cards.length !== 26) return false;
+              if (cards.length !== 35) return false;
               cards.find(c => c.querySelector('h4').textContent === 'Rotate PDF').click();
               return true;
             })()

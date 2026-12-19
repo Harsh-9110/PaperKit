@@ -1,4 +1,12 @@
 import {
+  FileType2,
+  Table2,
+  Presentation,
+  CodeXml,
+  Heading1,
+  Archive,
+} from "lucide-react";
+import {
   Scan,
   WholeWord,
   Wrench,
@@ -96,6 +104,15 @@ export function Flight() {
 }
 
 const marks = {
+  wordIn: FileType2,
+  wordOut: FileType2,
+  excelIn: Table2,
+  excelOut: Table2,
+  slidesIn: Presentation,
+  slidesOut: Presentation,
+  htmlIn: CodeXml,
+  markdown: Heading1,
+  archive: Archive,
   scan: Scan,
   ocr: WholeWord,
   repair: Wrench,

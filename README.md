@@ -1,6 +1,6 @@
 # Paperkit
 
-A free, offline PDF toolkit for Windows and modern desktop browsers. Paperkit is a working name. This is the Phase 3 preview (0.3.0), with 26 local tools.
+A free, offline PDF toolkit for Windows and modern desktop browsers. Paperkit is a working name. This is the Phase 4 preview (0.4.0), with 35 local tools.
 
 ![Paperkit visual editor showing a sample project brief](docs/editor.png)
 
@@ -10,9 +10,9 @@ Open a successful [Check Paperkit run](https://github.com/Harsh-9110/PaperKit/ac
 
 ## Try it
 
-Open **Paperkit.html** in a current version of Edge or Chrome. The file includes the app, fonts, PDF worker, OCR engine and three language packs. There is no setup, account or server.
+Open **Paperkit.html** in a current version of Edge or Chrome. The file includes the app, fonts, conversion engines, PDF worker, OCR engine and three language packs. There is no setup, account or server.
 
-1. Drop a PDF on the home screen and choose a tool. Drop multiple PDFs to merge them or JPG and PNG files to make a PDF.
+1. Drop a PDF on the home screen and choose a tool. Drop multiple PDFs to merge them or JPG and PNG files to make a PDF. Drop an Office document or an HTML file to preview it as a PDF.
 2. Check the file order, pages or settings. For ranges, enter values such as `1, 3-5`.
 3. Run the tool and choose **Save file**. Multiple images or split documents save together as a ZIP. Save before changing tools.
 
@@ -23,12 +23,27 @@ Press **Ctrl K** to search. The star on each tool adds it to Favorites.
 | Group | Tools |
 | --- | --- |
 | Organize | Merge, split, rotate, organize, extract and remove pages |
-| Optimize | Compression with a lossless rewrite and two image-based settings |
-| Convert | JPG or PNG to PDF, PDF to JPG, PDF to PNG, PDF to text |
+| Optimize | Compression with a lossless rewrite, selective photo optimization and two page rasterization settings |
+| Convert | JPG or PNG to PDF, PDF to JPG, PDF to PNG, PDF to text, Word, Excel and PowerPoint in both directions, HTML to PDF, PDF to Markdown and PDF/A-2b |
 | Edit | Visual PDF editor, drawn signatures, watermark, page numbering, precise crop, fill forms and compare PDFs |
 | Batch | Reusable workflows for rotating, watermarking and numbering groups of PDFs |
 | Scans and recovery | Scan to PDF, OCR PDF and Repair PDF |
 | Security | Protect PDF, Unlock PDF, Redact PDF and Digital signature |
+
+### Phase 4 guide
+
+![Paperkit preview of a PowerPoint slide converted to PDF](docs/convert.png)
+
+- **Word, Excel and PowerPoint to PDF** — Drop a single DOCX, XLSX or PPTX on the home screen. Legacy DOC, XLS and PPT files have more limited support. Check the preview and any conversion notes before saving. The local [Reamkit](https://github.com/alex-krassavin/reamkit) engine uses bundled Arimo fonts. Line breaks, unsupported characters, charts, formulas, slide effects and page layout may differ from Office. Use unencrypted documents.
+- **HTML to PDF** — Open a UTF-8 HTML file to make a readable article with headings, paragraphs, lists, simple tables and embedded base64 PNG or JPEG images. External resources, scripts and most CSS are ignored. This tool does not browse URLs.
+- **PDF to Word** — Rebuild layout in DOCX or export editable lines with page breaks. Read through complex columns and tables after conversion.
+- **PDF to Excel** — Each selected page becomes one worksheet. Estimate columns from spacing or keep one line per row. Check numbers and alignment. Formula-like text stays literal.
+- **PDF to PowerPoint** — Save page images for visual fidelity or editable text boxes for revising the words. The second option omits backgrounds and graphics. Slide dimensions follow the first selected page, with other sizes fitted inside.
+- **PDF to Markdown** — Save readable text and structure in UTF-8, optionally with supported embedded images. For scans, run OCR before exporting editable text.
+- **PDF to PDF/A** — Create an image-only PDF/A-2b copy at 150 or 240 dpi with an embedded sRGB profile. This removes selectable text, links, forms and signatures. Keep the original. Paperkit does not run a validator on each export. Check archival files separately with [veraPDF](https://docs.verapdf.org/cli/validation/).
+- **Compress PDF → Optimize photos** — Re-encode eligible large RGB images as high-quality JPEGs where they shrink. Pixel dimensions, selectable text and vector graphics remain intact. Compression is lossy and may affect screenshots and line art. Images with masks, unusual filters or unsupported color spaces are skipped.
+
+Use **Pages to export** to select a range in any of the new PDF export tools. Leave it empty for all pages.
 
 ### Phase 3 guide
 
@@ -56,8 +71,8 @@ Press **Ctrl K** to search. The star on each tool adds it to Favorites.
 - Work on copies of unsigned, unencrypted files. Changes can invalidate signatures, and page copying can lose links, forms, document outlines and other metadata.
 - Edits are added to the page as new content. Existing paragraphs cannot be rewritten. After export, added objects are no longer separate editor layers. Added text is limited to the built-in font's Western Latin character set. Sign applies a drawn image. It does not create a certificate signature. Check placement in the exported file.
 - Cropping only changes the visible area. It does not remove sensitive information.
-- Image-based compression loses selectable text, links, accessibility tags and forms. Some files are already optimized and cannot shrink. The app reports that outcome.
-- PDF to text requires selectable text. Use OCR PDF for scanned images. Office conversion is planned. See [the roadmap](ROADMAP.md).
+- Whole-page image compression loses selectable text, links, accessibility tags and forms. Some files are already optimized and cannot shrink. The app reports that outcome.
+- PDF to text requires selectable text. Use OCR PDF for scanned images. See [the roadmap](ROADMAP.md).
 - Large files run in memory. Page image rendering has a 32 megapixel and 16,000 pixels per side limit to avoid excessive allocation. Unusual fonts, complex scans and color profiles may render differently. Check output before distributing it.
 
 ## Project layout and local builds
@@ -84,6 +99,7 @@ Run `node windows/package.mjs` after a Windows build to gather the executable, s
 The Windows x64 build embeds the same HTML in a self-contained .NET WinForms executable. WebView2 serves the embedded resource at a virtual address. The hidden self-test opens a generated document and checks preview and rotation. Exit code 0 means it passed. Unsigned builds can be blocked by Application Control. Use the standalone HTML preview in that case.
 
 - `src/pdf.ts` handles file parsing, page operations, rendering and export.
+- `src/convert.ts`, `src/openXml.ts` and `src/preservation.ts` handle document conversion and archival copies.
 - `src/catalog.ts` defines the searchable tool list.
 - `src/main.tsx` and `src/Workspace.tsx` implement the library and editing workflows.
 - `windows/` contains the Windows host and icon.

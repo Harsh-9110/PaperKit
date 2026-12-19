@@ -1,4 +1,12 @@
-import { PDFDocument, StandardFonts, degrees, rgb } from "pdf-lib";
+import {
+  PDFName,
+  PDFRawStream,
+  decodePDFRawStream,
+  PDFDocument,
+  StandardFonts,
+  degrees,
+  rgb,
+} from "pdf-lib";
 import {
   getDocument,
   GlobalWorkerOptions,
@@ -233,6 +241,25 @@ export async function processFiles(
       }),
     };
   }
+  if (id === "compress" && s.compression === "images") {
+    const source = await load(first);
+    const count = await optimizePhotos(source, report);
+    if (!count)
+      throw Error(
+        "No eligible RGB images could be reduced at high quality. Try another setting.",
+      );
+    const result = smaller(await save(source), first.file);
+    return {
+      ...result,
+      notice:
+        result.notice +
+        " · " +
+        count +
+        " image" +
+        (count === 1 ? "" : "s") +
+        " optimized",
+    };
+  }
   if (
     id === "jpg" ||
     id === "png" ||
@@ -401,4 +428,74 @@ function smaller(result: Result, file: File) {
     notice:
       (100 - (result.blob.size / file.size) * 100).toFixed(1) + "% smaller",
   };
+}
+
+// Keep page operators and the original pixel dimensions. Skip masks, indexed colors and nonstandard decoding.
+async function optimizePhotos(doc: PDFDocument, report: (v: string) => void) {
+  const candidates = doc.context
+    .enumerateIndirectObjects()
+    .filter(
+      ([, o]) =>
+        o instanceof PDFRawStream &&
+        o.dict.get(PDFName.of("Subtype")) === PDFName.of("Image"),
+    );
+  let changed = 0;
+  for (const [index, [ref, stream]] of candidates.entries()) {
+    if (!(stream instanceof PDFRawStream) || stream.contents.length < 65536)
+      continue;
+    const value = (k: string) => stream.dict.lookup(PDFName.of(k))?.toString();
+    const w = Number(value("Width")),
+      h = Number(value("Height")),
+      filter = value("Filter");
+    if (
+      !w ||
+      !h ||
+      w * h > 24000000 ||
+      w * h < 80000 ||
+      value("ColorSpace") !== "/DeviceRGB" ||
+      value("BitsPerComponent") !== "8" ||
+      ["Mask", "SMask", "DecodeParms", "Decode", "ImageMask", "F"].some((k) =>
+        stream.dict.has(PDFName.of(k)),
+      )
+    )
+      continue;
+    if (filter !== "/FlateDecode" && filter !== "/DCTDecode") continue;
+    report("Optimizing image " + (index + 1) + " of " + candidates.length);
+    const canvas = document.createElement("canvas");
+    canvas.width = w;
+    canvas.height = h;
+    try {
+      const ctx = canvas.getContext("2d")!;
+      if (filter === "/DCTDecode") {
+        const bitmap = await createImageBitmap(
+          new Blob([new Uint8Array(stream.contents)], { type: "image/jpeg" }),
+          { imageOrientation: "none" },
+        );
+        ctx.drawImage(bitmap, 0, 0, w, h);
+        bitmap.close();
+      } else {
+        const data = decodePDFRawStream(stream).getBytes(w * h * 3 + 1);
+        if (data.length !== w * h * 3) continue;
+        const image = ctx.createImageData(w, h);
+        for (let i = 0, j = 0; i < data.length; i += 3, j += 4) {
+          image.data[j] = data[i];
+          image.data[j + 1] = data[i + 1];
+          image.data[j + 2] = data[i + 2];
+          image.data[j + 3] = 255;
+        }
+        ctx.putImageData(image, 0, 0);
+      }
+      const compressed = await encode(canvas, "image/jpeg", 0.92);
+      if (compressed.length >= stream.contents.length * 0.95) continue;
+      const dict = stream.dict.clone();
+      dict.set(PDFName.of("Filter"), PDFName.of("DCTDecode"));
+      doc.context.assign(ref, PDFRawStream.of(dict, compressed));
+      changed++;
+    } catch {
+      /* A failed image decode leaves its original stream intact. */
+    } finally {
+      canvas.width = 0;
+    }
+  }
+  return changed;
 }

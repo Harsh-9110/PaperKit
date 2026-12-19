@@ -134,6 +134,70 @@ export const catalog = [
     "Security",
     "blue",
   ],
+
+  [
+    "wordIn",
+    "Word to PDF",
+    "Convert DOCX and DOC documents.",
+    "Convert",
+    "blue",
+  ],
+  [
+    "excelIn",
+    "Excel to PDF",
+    "Turn XLSX and XLS sheets into PDF pages.",
+    "Convert",
+    "green",
+  ],
+  [
+    "slidesIn",
+    "PowerPoint to PDF",
+    "Convert PPTX and PPT presentations.",
+    "Convert",
+    "orange",
+  ],
+  [
+    "wordOut",
+    "PDF to Word",
+    "Recover editable text and layout in DOCX.",
+    "Convert",
+    "blue",
+  ],
+  [
+    "excelOut",
+    "PDF to Excel",
+    "Extract rows and columns into XLSX.",
+    "Convert",
+    "green",
+  ],
+  [
+    "slidesOut",
+    "PDF to PowerPoint",
+    "Turn pages into PowerPoint slides.",
+    "Convert",
+    "orange",
+  ],
+  [
+    "htmlIn",
+    "HTML to PDF",
+    "Convert a local HTML article or table.",
+    "Convert",
+    "indigo",
+  ],
+  [
+    "markdown",
+    "PDF to Markdown",
+    "Save headings, lists and text as Markdown.",
+    "Convert",
+    "purple",
+  ],
+  [
+    "archive",
+    "PDF to PDF/A",
+    "Make an archival PDF/A-2b image copy.",
+    "Convert",
+    "pink",
+  ],
 ] as const;
 export type Tool = (typeof catalog)[number];
 export type Id = Tool[0];
@@ -146,3 +210,21 @@ export const format = (n: number) =>
     : n < 1048576
       ? (n / 1024).toFixed(1) + " KB"
       : (n / 1048576).toFixed(2) + " MB";
+
+export const importTypes = {
+  wordIn: ".docx,.doc",
+  excelIn: ".xlsx,.xls",
+  slidesIn: ".pptx,.ppt",
+  htmlIn: ".html,.htm",
+};
+export type ImportId = keyof typeof importTypes;
+export const isImport = (id: Id): id is ImportId =>
+  Object.hasOwn(importTypes, id);
+export function importer(file: File) {
+  const ext = file.name.toLowerCase().match(/\.[^.]+$/)?.[0] || "";
+  return (Object.keys(importTypes) as ImportId[]).find((k) =>
+    importTypes[k].split(",").includes(ext),
+  );
+}
+export const isExport = (id: Id) =>
+  ["wordOut", "excelOut", "slidesOut", "archive", "markdown"].includes(id);
