@@ -62,7 +62,7 @@ export async function open(file: File, image: boolean): Promise<Input> {
     await job.destroy();
     throw Error(
       e instanceof Error && e.name === "PasswordException"
-        ? "Password-protected files are not supported yet."
+        ? "Open this file in Unlock PDF first and enter its password."
         : "Could not read this PDF. Try a different file.",
     );
   }
@@ -104,7 +104,11 @@ export async function render(
   await page.render({ canvas, viewport, background: "white" }).promise;
   return { canvas, w: base.width, h: base.height };
 }
-async function encode(canvas: HTMLCanvasElement, type: string, quality = 0.92) {
+export async function encode(
+  canvas: HTMLCanvasElement,
+  type: string,
+  quality = 0.92,
+) {
   const blob = await new Promise<Blob | null>((resolve) =>
     canvas.toBlob(resolve, type, quality),
   );

@@ -1,3 +1,7 @@
+import { DocumentSecurity } from "./DocumentSecurity";
+import { ScanDesk, OcrDesk } from "./Scans";
+import { Redact } from "./Redact";
+import "./phase3.css";
 import { Editor } from "./Editor";
 import { Forms, Crop } from "./Documents";
 import { Compare, Batch } from "./Workflows";
@@ -170,12 +174,25 @@ export function Workspace({
   const data = useRef<Input[]>([]);
   const alive = useRef(true);
   const more = multiple(id),
-    images = id === "images",
+    images = id === "images" || id === "scan",
     first = files[0],
     n = first?.count || 0;
   const placing = id === "sign";
   const [rev, bump] = useState(0);
-  const advanced = ["forms", "crop", "edit", "compare", "batch"].includes(id);
+  const advanced = [
+    "protect",
+    "unlock",
+    "repair",
+    "certificate",
+    "scan",
+    "ocr",
+    "redact",
+    "forms",
+    "crop",
+    "edit",
+    "compare",
+    "batch",
+  ].includes(id);
   const collection = {
     files,
     add: choose,
@@ -217,7 +234,12 @@ export function Workspace({
     status("Opening files…");
     warn("");
     try {
-      for (const f of batch) loaded.push(await open(f, images));
+      for (const f of batch)
+        loaded.push(
+          id === "unlock" || id === "repair"
+            ? { file: f, count: 0 }
+            : await open(f, images),
+        );
       if (!alive.current) {
         loaded.forEach(dispose);
         return;
@@ -384,7 +406,12 @@ export function Workspace({
                 : "Drop a PDF here"}
           </h2>
           <p>
-            {images ? "JPG or PNG" : "PDF files"} · Processed on your device
+            {id === "scan"
+              ? "Scan files or photos · JPG or PNG"
+              : images
+                ? "JPG or PNG"
+                : "PDF files"}{" "}
+            · Processed on your device
           </p>
           <button className="primary" disabled={!!busy} onClick={choose}>
             <Plus size={18} />
@@ -404,7 +431,18 @@ export function Workspace({
             </p>
           )}
           {busy && <p>{busy}</p>}
-          {id === "edit" ? (
+          {id === "scan" ? (
+            <ScanDesk {...collection} />
+          ) : id === "ocr" ? (
+            <OcrDesk input={first} />
+          ) : id === "redact" ? (
+            <Redact input={first} />
+          ) : id === "protect" ||
+            id === "unlock" ||
+            id === "repair" ||
+            id === "certificate" ? (
+            <DocumentSecurity id={id} input={first} />
+          ) : id === "edit" ? (
             <Editor input={first} />
           ) : id === "crop" ? (
             <Crop input={first} />

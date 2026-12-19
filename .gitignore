@@ -8,3 +8,8 @@ playwright-report/
 *.user
 *.pfx
 .env*
+
+*.p12
+*.pem
+*.key
+*.crt

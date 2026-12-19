@@ -96,11 +96,49 @@ export const catalog = [
     "Organize",
     "purple",
   ],
+
+  [
+    "scan",
+    "Scan to PDF",
+    "Straighten and enhance scanned images.",
+    "Organize",
+    "indigo",
+  ],
+  ["ocr", "OCR PDF", "Make scanned pages searchable.", "Optimize", "green"],
+  ["repair", "Repair PDF", "Rebuild a damaged PDF file.", "Optimize", "orange"],
+  [
+    "protect",
+    "Protect PDF",
+    "Require a password to open a PDF.",
+    "Security",
+    "purple",
+  ],
+  [
+    "unlock",
+    "Unlock PDF",
+    "Use your password to save an open copy.",
+    "Security",
+    "green",
+  ],
+  [
+    "redact",
+    "Redact PDF",
+    "Remove sensitive areas from a copy.",
+    "Security",
+    "pink",
+  ],
+  [
+    "certificate",
+    "Digital signature",
+    "Sign with a P12 or PFX certificate.",
+    "Security",
+    "blue",
+  ],
 ] as const;
 export type Tool = (typeof catalog)[number];
 export type Id = Tool[0];
 export const multiple = (id: Id) =>
-  ["images", "merge", "batch", "compare"].includes(id);
+  ["images", "scan", "merge", "batch", "compare"].includes(id);
 export const imageFile = (file: File) => /\.(jpg|jpeg|png)$/i.test(file.name);
 export const format = (n: number) =>
   n < 1024

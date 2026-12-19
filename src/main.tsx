@@ -37,6 +37,7 @@ const categories = [
   ["Optimize", ScanLine],
   ["Convert", ArrowLeftRight],
   ["Edit", PenLine],
+  ["Security", LockKeyhole],
 ] as const;
 const primary = [
   ["All tools", LayoutGrid],
@@ -428,7 +429,7 @@ function App() {
         </p>
         <div className="picker">
           {catalog
-            .filter((t) => t[0] !== "images")
+            .filter((t) => t[0] !== "images" && t[0] !== "scan")
             .map((t) => (
               <button
                 key={t[0]}
@@ -476,11 +477,12 @@ function Help({ close }: { close: () => void }) {
         Use Ctrl Z and Ctrl Y to undo and redo in the editor. Arrow keys nudge a
         selected object. Save your result before switching tools. Edits may
         invalidate digital signatures and affect forms, bookmarks and links. Use
-        unsigned, unencrypted copies.
+        unsigned copies. Use Unlock PDF and the current password for encrypted
+        files.
       </p>
       <div className="row">
         <LockKeyhole size={18} />
-        Paperkit 0.2 · Local processing
+        Paperkit 0.3 · Local processing
       </div>
       <p>
         Preferences, favorites and saved workflows stay on this device. Your

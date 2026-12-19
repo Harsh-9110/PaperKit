@@ -55,3 +55,4 @@ for (const file of [
 }
 mkdirSync("release/package/docs", { recursive: true });
 copyFileSync("docs/editor.png", "release/package/docs/editor.png");
+copyFileSync("docs/redact.png", "release/package/docs/redact.png");

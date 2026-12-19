@@ -50,7 +50,7 @@ internal sealed class MainWindow : Form
             {
                 e.Response = e.Request.Uri == Home
                     ? env.CreateWebResourceResponse(Assembly.GetExecutingAssembly().GetManifestResourceStream("Paperkit.html"), 200, "OK",
-                        "Content-Type: text/html; charset=utf-8\r\nCache-Control: no-store\r\nContent-Security-Policy: default-src 'none'; script-src 'unsafe-inline' blob:; style-src 'unsafe-inline'; worker-src blob:; font-src data: blob:; img-src data: blob:")
+                        "Content-Type: text/html; charset=utf-8\r\nCache-Control: no-store\r\nContent-Security-Policy: default-src 'none'; script-src 'unsafe-inline' 'wasm-unsafe-eval' blob:; style-src 'unsafe-inline'; worker-src blob:; font-src data: blob:; img-src data: blob:")
                     : env.CreateWebResourceResponse(null, 403, "Offline", "");
             };
             if (selfTest)
@@ -79,7 +79,7 @@ internal sealed class MainWindow : Form
         var started = await web.ExecuteScriptAsync("""
             (() => {
               const cards = [...document.querySelectorAll('.card')];
-              if (cards.length !== 19) return false;
+              if (cards.length !== 26) return false;
               cards.find(c => c.querySelector('h4').textContent === 'Rotate PDF').click();
               return true;
             })()

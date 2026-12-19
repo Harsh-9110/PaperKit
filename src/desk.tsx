@@ -150,6 +150,7 @@ export function useExport() {
         {result ? (
           <div className="done">
             <b>Ready to save · {format(result.blob.size)}</b>
+            {result.notice && <p>{result.notice}</p>}
             <a
               className="primary"
               download={result.name}

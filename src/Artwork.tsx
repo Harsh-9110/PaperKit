@@ -1,3 +1,12 @@
+import {
+  Scan,
+  WholeWord,
+  Wrench,
+  LockKeyhole,
+  LockKeyholeOpen,
+  RectangleHorizontal,
+  FileBadge,
+} from "lucide-react";
 import { Columns2, ListChecks, Workflow } from "lucide-react";
 import {
   ArrowDownToLine,
@@ -87,6 +96,13 @@ export function Flight() {
 }
 
 const marks = {
+  scan: Scan,
+  ocr: WholeWord,
+  repair: Wrench,
+  protect: LockKeyhole,
+  unlock: LockKeyholeOpen,
+  redact: RectangleHorizontal,
+  certificate: FileBadge,
   forms: ListChecks,
   compare: Columns2,
   batch: Workflow,
