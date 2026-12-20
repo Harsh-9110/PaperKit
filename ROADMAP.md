@@ -9,8 +9,16 @@ All shipped tools stay free. Each phase should work locally with representative 
 | 3 · Scans and document protection (implemented) | Scan import, deskew, local multilingual OCR, repair, password protection and opening with a supplied password, redaction and certificate-based signing. | Verify text search on real scans, reject wrong passwords, validate signatures independently and check that redacted text, images and hidden content cannot be recovered. |
 | 4 · Conversion (implemented) | Word, Excel and PowerPoint in both directions, HTML to PDF, image-only PDF/A-2b, PDF to Markdown and higher-fidelity image compression. | Compare layouts, fonts, tables and slide geometry against agreed samples. Validate PDF/A output with an independent validator. Review redistribution terms and bundle size for local engines. |
 | 5 · Local language tools (implemented) | Optional downloadable language models for summarization and translation with page references and offline use after installation. | Check representative languages, result quality, supported hardware and model redistribution terms. Keep ordinary PDF operations independent of model downloads. |
-| 6 · GitHub release | Confirm final name and source license. Review dependencies, privacy notes, accessibility, memory use and release assets. Promote the verified preview to a tagged GitHub release. | Rebuild from a clean checkout, test exported files and verify downloads on a clean machine. |
+| 6 · GitHub release (implemented) | Keep the Paperkit name and current source rights. Review dependencies, privacy notes, accessibility, memory use and release assets. Promote the verified preview to a tagged GitHub release. | Rebuild from a clean checkout, test exported files and verify downloads on a clean machine. |
 | 7 · Microsoft Store | Confirm publisher and app identity, package the tested Windows build, prepare screenshots, privacy page, support contact, store description and a free listing. | Validate install, update, uninstall, file saving and offline behavior with the signed package. Submit through the publisher account after release approval. |
+
+### Phase 6 verification
+
+The release name is **Paperkit 0.6.0**. Existing source rights are unchanged. There is no new open-source license. The [release notes](RELEASE.md) cover installation and the [privacy guide](PRIVACY.md) explains optional network access, data retention and pack removal.
+
+The release updates PDF.js and the nested image-size dependency. Accessibility checks cover keyboard return focus, navigation on narrow screens, dialog names and contrast. Tests open multiple documents on one shared PDF worker and verify that leaving a tool releases preview URLs and terminates the final worker. Large exports still hold results in memory.
+
+The workflow builds from a fresh checkout, runs the offline suite, verifies the downloaded archive and exercises the extracted Windows app on a second runner. Tagged releases include a Windows x64 ZIP, standalone HTML and SHA-256 checksums. Interactive Windows file saving and signed Store installation still require manual validation in Phase 7.
 
 ### Phase 5 verification
 
@@ -36,7 +44,7 @@ The automated checks use generated samples. They inspect the repaired cross-refe
 
 ### Phase 2 verification
 
-[GitHub](https://github.com/Harsh-9110/PaperKit) now receives the completed source, tests, documentation and Windows workflow at each phase. CI packages a downloadable preview after verification. A tagged release and Store publication remain separate steps.
+[GitHub](https://github.com/Harsh-9110/PaperKit) now receives the completed source, tests, documentation and Windows workflow at each phase. CI packages a downloadable preview after verification. Release and Store publication follow in Phases 6 and 7.
 
 Added tests for editor history, text, shape and image placement, independent page margins, AcroForm fields, visual comparisons and workflow persistence. Poppler rendering and pypdf inspection verified the exported examples including text, checkbox, dropdown, radio and list widgets. The editor adds content to pages and does not rewrite existing text. Batch actions currently include rotation, watermarking and page numbers.
 

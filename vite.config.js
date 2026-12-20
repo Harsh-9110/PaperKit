@@ -1,3 +1,4 @@
+import { transformSync } from "esbuild";
 import { defineConfig } from "vite";
 import { viteSingleFile } from "vite-plugin-singlefile";
 import fs from "node:fs";
@@ -137,6 +138,15 @@ const worker = bergamotFile("translator-worker.js")
   );
 if (!worker.includes(wasm) || !worker.includes(JSON.stringify(script)))
   throw Error("Check the Bergamot worker asset imports.");
+const pdfWorker = transformSync(
+  fs.readFileSync("node_modules/pdfjs-dist/build/pdf.worker.min.mjs", "utf8"),
+  {
+    format: "iife",
+    target: "es2022",
+    minify: true,
+    define: { "import.meta.url": "self.location.href" },
+  },
+).code;
 const policy =
   "default-src 'none'; script-src 'unsafe-inline' 'wasm-unsafe-eval' blob:; style-src 'unsafe-inline'; worker-src blob:; font-src data: blob:; img-src data: blob:; connect-src https://bergamot.s3.amazonaws.com/models/ https://huggingface.co/minishlab/potion-base-8M/ https://*.cdn.hf.co https://*.xethub.hf.co";
 const offline = {
@@ -155,6 +165,7 @@ export default defineConfig({
   plugins: [viteSingleFile(), offline],
   define: {
     __MODELS__: JSON.stringify(models),
+    __PDF_WORKER__: JSON.stringify(pdfWorker),
     __BERGAMOT__: JSON.stringify(worker),
     __ARIMO__: JSON.stringify(fontFiles),
     __NOTICES__: JSON.stringify(licenses),

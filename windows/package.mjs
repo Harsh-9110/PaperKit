@@ -41,6 +41,8 @@ mkdirSync("release/package", { recursive: true });
 writeFileSync("release/package/Windows-Notices.txt", licenses.join("\n\n"));
 for (const file of [
   "README.md",
+  "RELEASE.md",
+  "PRIVACY.md",
   "ROADMAP.md",
   "release/Paperkit.exe",
   "dist/index.html",
@@ -62,3 +64,4 @@ copyFileSync(
   "release/package/docs/Bergamot-LICENSE.txt",
 );
 copyFileSync("docs/language.png", "release/package/docs/language.png");
+copyFileSync("docs/home.png","release/package/docs/home.png");

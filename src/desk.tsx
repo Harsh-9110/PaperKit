@@ -7,7 +7,7 @@ import {
   Plus,
   Minus,
 } from "lucide-react";
-import { render, type Input, type Result } from "./pdf";
+import { previewBlob, render, type Input, type Result } from "./pdf";
 import { format } from "./catalog";
 
 export function usePage(input: Input, num: number, width = 1250) {
@@ -20,18 +20,24 @@ export function usePage(input: Input, num: number, width = 1250) {
   }>();
   const [failed, error] = useState("");
   useEffect(() => {
-    let active = true;
+    let active = true,
+      url = "";
     error("");
     if (num <= input.count)
       render(input.view!, num, width)
-        .then(({ canvas, w, h }) => {
-          if (active) set({ src: canvas.toDataURL(), item: input, num, w, h });
+        .then(async ({ canvas, w, h }) => {
+          const blob = await previewBlob(canvas);
+          if (active) {
+            url = URL.createObjectURL(blob);
+            set({ src: url, item: input, num, w, h });
+          }
         })
         .catch((e) => {
           if (active) error(e.message);
         });
     return () => {
       active = false;
+      if (url) URL.revokeObjectURL(url);
     };
   }, [input, num, width]);
   return {
@@ -148,7 +154,7 @@ export function useExport() {
           </p>
         )}
         {result ? (
-          <div className="done">
+          <div className="done" role="status">
             <b>Ready to save · {format(result.blob.size)}</b>
             {result.notice && <p>{result.notice}</p>}
             <a

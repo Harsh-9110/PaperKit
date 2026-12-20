@@ -7,22 +7,70 @@ import {
   degrees,
   rgb,
 } from "pdf-lib";
-import {
-  getDocument,
-  GlobalWorkerOptions,
-  type PDFDocumentProxy,
-} from "pdfjs-dist";
-import worker from "pdfjs-dist/build/pdf.worker.min.mjs?raw";
+import { getDocument, PDFWorker, type PDFDocumentProxy } from "pdfjs-dist";
+
 import { zipSync } from "fflate";
 import type { Id } from "./catalog";
 
-GlobalWorkerOptions.workerSrc = URL.createObjectURL(
-  new Blob([worker], { type: "text/javascript" }),
-);
+// file:// pages cannot reliably import a second blob module inside a worker.
+// Share a classic worker across the open documents and free it with the last task.
+declare const __PDF_WORKER__: string;
+function startEngine() {
+  const url = URL.createObjectURL(
+    new Blob([__PDF_WORKER__, "\npostMessage('loaded');"], {
+      type: "text/javascript",
+    }),
+  );
+  const port = new Worker(url);
+  URL.revokeObjectURL(url);
+  const ready = new Promise<void>((resolve, reject) => {
+    const timer = setTimeout(
+      () => reject(Error("PDF engine timed out.")),
+      20000,
+    );
+    port.onmessage = (e) => {
+      if (e.data === "loaded") {
+        clearTimeout(timer);
+        port.onmessage = null;
+        resolve();
+      }
+    };
+    port.onerror = () => {
+      clearTimeout(timer);
+      reject(Error("Could not start the PDF engine."));
+    };
+  });
+  return {
+    port,
+    worker: PDFWorker.create({ port, verbosity: 0 }),
+    references: 0,
+    ready,
+  };
+}
+let engine: ReturnType<typeof startEngine> | undefined;
+function acquire() {
+  const current = (engine ??= startEngine());
+  current.references++;
+  let closed = false;
+  return {
+    worker: current.worker,
+    ready: current.ready,
+    release() {
+      if (closed) return;
+      closed = true;
+      if (--current.references === 0) {
+        current.worker.destroy();
+        current.port.terminate();
+        engine = undefined;
+      }
+    },
+  };
+}
 export type Input = {
   file: File;
   count: number;
   view?: PDFDocumentProxy;
+  close?: () => Promise<void>;
   url?: string;
 };
 export type Placement = { x: number; y: number; page: number };
@@ -46,7 +94,9 @@ export type Settings = typeof initial;
 export type Result = { name: string; blob: Blob; notice?: string };
 export function dispose(a: Input) {
   if (a.url) URL.revokeObjectURL(a.url);
-  void a.view?.destroy();
+  const close = a.close;
+  a.close = undefined;
+  void close?.().catch(() => {});
 }
 export async function open(file: File, image: boolean): Promise<Input> {
   if (!file.size) throw Error("This file is empty.");
@@ -54,20 +104,41 @@ export async function open(file: File, image: boolean): Promise<Input> {
     const bitmap = await createImageBitmap(file).catch(() => {
       throw Error("Choose a valid JPG or PNG image.");
     });
+    const { width, height } = bitmap;
     bitmap.close();
+    if (width * height > 32000000 || Math.max(width, height) > 16000)
+      throw Error(
+        "Image too large. Resize it to at most 32 megapixels and 16,000 pixels per side.",
+      );
     return { file, count: 1, url: URL.createObjectURL(file) };
   }
-  const job = getDocument({
-    data: await file.arrayBuffer(),
-    useSystemFonts: true,
-    useWasm: false,
-    verbosity: 0,
-  });
+  const data = await file.arrayBuffer();
+  const shared = acquire();
+  let job: ReturnType<typeof getDocument> | undefined;
+  async function close() {
+    const active = job;
+    job = undefined;
+    try {
+      await active?.destroy();
+    } finally {
+      shared.release();
+    }
+  }
   try {
+    await shared.ready;
+    job = getDocument({
+      data,
+      worker: shared.worker,
+      useSystemFonts: true,
+      useWasm: false,
+      verbosity: 0,
+    });
     const view = await job.promise;
-    return { view, count: view.numPages, file };
+    return { view, count: view.numPages, file, close };
   } catch (e) {
-    await job.destroy();
+    await close();
+    if (e instanceof Error && e.message.includes("PDF engine")) throw e;
+
     throw Error(
       e instanceof Error && e.name === "PasswordException"
         ? "Open this file in Unlock PDF first and enter its password."
@@ -101,7 +172,9 @@ export async function render(
   });
   const scale = dpi ? dpi / 72 : width / base.width;
   if (
-    base.width * base.height * scale ** 2 > 32000000 ||
+    !Number.isFinite(scale) ||
+    scale <= 0 ||
+    Math.ceil(base.width * scale) * Math.ceil(base.height * scale) > 32000000 ||
     Math.max(base.height, base.width) * scale > 16000
   )
     throw Error("Page too large to render. Choose a lower resolution.");
@@ -109,8 +182,27 @@ export async function render(
   const canvas = document.createElement("canvas");
   canvas.width = Math.ceil(viewport.width);
   canvas.height = Math.ceil(viewport.height);
-  await page.render({ canvas, viewport, background: "white" }).promise;
+  try {
+    await page.render({ canvas, viewport, background: "white" }).promise;
+  } finally {
+    page.cleanup();
+  }
   return { canvas, w: base.width, h: base.height };
+}
+// The preview owner revokes this URL on replacement or unmount.
+export async function previewBlob(
+  canvas: HTMLCanvasElement,
+  type = "image/png",
+) {
+  try {
+    const blob = await new Promise<Blob | null>((done) =>
+      canvas.toBlob(done, type, 0.9),
+    );
+    if (!blob) throw Error("Preview unavailable. Try a smaller page.");
+    return blob;
+  } finally {
+    canvas.width = 0;
+  }
 }
 export async function encode(
   canvas: HTMLCanvasElement,
@@ -201,6 +293,7 @@ export async function processFiles(
       const pic = /png$/i.test(f.file.name)
         ? await out.embedPng(await encode(canvas, "image/png"))
         : await out.embedJpg(await encode(canvas, "image/jpeg", 0.97));
+      canvas.width = 0;
       const [w, h] =
         s.paper === "Original"
           ? [pic.width * 0.75, pic.height * 0.75]

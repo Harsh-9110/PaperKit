@@ -1,16 +1,18 @@
 # Paperkit
 
-A free, local PDF toolkit for Windows and modern desktop browsers. Paperkit is a working name. This is the Phase 5 preview (0.5.0), with 37 local tools.
+A free, local PDF toolkit for Windows x64 and current desktop versions of Edge and Chrome. Paperkit 0.6.0 includes 37 tools. There are no accounts, paid features or usage quotas.
 
-![Paperkit visual editor showing a sample project brief](docs/editor.png)
+[Download for Windows](https://github.com/Harsh-9110/PaperKit/releases/download/v0.6.0/Paperkit-0.6.0-Windows-x64.zip) · [Standalone HTML](https://github.com/Harsh-9110/PaperKit/releases/download/v0.6.0/Paperkit-0.6.0.html) · [Checksums](https://github.com/Harsh-9110/PaperKit/releases/download/v0.6.0/SHA256SUMS.txt) · [Release notes](RELEASE.md) · [Privacy](PRIVACY.md)
 
-### Get a preview build
+![Paperkit library with tools and a local file picker](docs/home.png)
 
-Open a successful [Check Paperkit run](https://github.com/Harsh-9110/PaperKit/actions/workflows/check.yml) and download **Paperkit-preview** from its artifacts. Extract it first. The standalone HTML works without installing the Windows app. The x64 executable is an unsigned development build.
+### Get Paperkit
+
+Choose a download from the [0.6.0 release](https://github.com/Harsh-9110/PaperKit/releases/tag/v0.6.0). Extract the Windows ZIP before opening **Paperkit.exe**. The Windows build requires the WebView2 Runtime and is unsigned. If Windows blocks it, use the standalone HTML. The Microsoft Store version is planned for Phase 7.
 
 ## Try it
 
-Open **Paperkit.html** in a current version of Edge or Chrome. The file includes the app, fonts, conversion engines, PDF worker, OCR engine and three OCR language packs. Translation and semantic summaries use optional one-time downloads. All document processing works offline.
+Open **Paperkit-0.6.0.html** (or **Paperkit.html** inside the ZIP) in a current version of Edge or Chrome. The file includes the app, fonts, conversion engines, PDF worker, OCR engine and three OCR language packs. Translation and semantic summaries use optional one-time downloads. All document processing works offline.
 
 1. Drop a PDF on the home screen and choose a tool. Drop multiple PDFs to merge them or JPG and PNG files to make a PDF. Drop an Office document or an HTML file to preview it as a PDF.
 2. Check the file order, pages or settings. For ranges, enter values such as `1, 3-5`.
@@ -98,7 +100,7 @@ Use **Pages to export** to select a range in any of the new PDF export tools. Le
 - Cropping only changes the visible area. It does not remove sensitive information.
 - Whole-page image compression loses selectable text, links, accessibility tags and forms. Some files are already optimized and cannot shrink. The app reports that outcome.
 - PDF to text requires selectable text. Use OCR PDF for scanned images. See [the roadmap](ROADMAP.md).
-- Large files run in memory. Page image rendering has a 32 megapixel and 16,000 pixels per side limit to avoid excessive allocation. Unusual fonts, complex scans and color profiles may render differently. Check output before distributing it.
+- Large files run in memory. Image import and page rendering have a 32 megapixel and 16,000 pixels per side limit to avoid excessive allocation. Unusual fonts, complex scans and color profiles may render differently. Check output before distributing it.
 
 ## Project layout and local builds
 
@@ -141,6 +143,13 @@ The Windows x64 build embeds the same HTML in a self-contained .NET WinForms exe
 
 ## Privacy and distribution
 
-The app processes document data in memory and has no upload service, analytics, subscription checks or daily limits. It does not save passwords or signing keys. It stores favorites, display preferences and explicitly saved batch settings locally. Saved downloads, browser history, operating system caches and WebView2 profile data can remain on disk. Third-party web component notices are included under Help & shortcuts. The Windows preview archive includes runtime notices.
+The app processes document data in memory and has no upload service, analytics, subscription checks or daily limits. It does not save passwords or signing keys. It stores favorites, display preferences and explicitly saved batch settings locally. Saved downloads, browser history, operating system caches and WebView2 profile data can remain on disk. Third-party web component notices are included under Help & shortcuts. The Windows archive includes runtime notices.
 
-Source and tests are pushed to [Harsh-9110/PaperKit](https://github.com/Harsh-9110/PaperKit) at each completed phase. The CI workflow runs the offline tests and packaged Windows self-test and bundles a preview. Publisher identity, release name and source licensing are still open. Keep signing keys out of Git.
+The original source is published for viewing. No open-source license has been granted for the original code. Bundled third-party components retain their own licenses. See Help & shortcuts for their notices. Do not include credentials, signing keys or real personal documents in contributions or issue reports.
+
+### Release checks
+
+- Run `npm audit` and `dotnet list windows/Paperkit.csproj package --vulnerable --include-transitive` to check the installed dependency set. The locked PDF.js worker is bundled locally as a classic worker so offline file URLs do not need a module fetch. The image-size override pins a patched version for PptxGenJS, which excludes this Node-only helper in the browser.
+- The offline suite includes automated WCAG A and AA checks on the library in both themes, dialogs and a PDF workspace. It exercises keyboard focus and repeated document cleanup. These checks cover selected screens. The drawing, signing and redaction surfaces still rely on pointer interaction.
+- Run `node windows/release.mjs` after packaging. The versioned ZIP, standalone HTML, SHA-256 file and release notes go into `release/assets/v0.6.0/`. A clean Windows runner downloads the artifact, checks both files, compares the bundled HTML, checks the embedded commit and runs the extracted executable's self-test without a checkout.
+- A matching version tag pushed to this repository publishes the verified assets to GitHub Releases. Only the publishing job has permission to write repository contents. It fetches the public assets again to check the downloaded bytes. Branch builds do not publish releases.

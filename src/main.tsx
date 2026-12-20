@@ -76,6 +76,38 @@ function App() {
   const input = useRef<HTMLInputElement>(null);
   const field = useRef<HTMLInputElement>(null);
   const dialog = useRef<HTMLDialogElement>(null);
+  const side = useRef<HTMLElement>(null),
+    menuTrigger = useRef<HTMLButtonElement>(null),
+    lastTool = useRef<Tool | undefined>(undefined);
+  useEffect(() => {
+    const prev = lastTool.current;
+    lastTool.current = tool;
+    document.title = (tool?.[1] || "Local PDF tools") + " · Paperkit";
+    if (tool)
+      document
+        .querySelector<HTMLElement>(".toolTitle h1")
+        ?.focus({ preventScroll: true });
+    else if (prev) {
+      const button = document.querySelector<HTMLButtonElement>(
+        '[data-tool="' + prev[0] + '"]',
+      );
+      if (button?.isConnected) button.focus();
+      else field.current?.focus();
+    }
+  }, [tool]);
+  useEffect(() => {
+    if (!menu) return;
+    const media = matchMedia("(max-width:930px)");
+    const resize = () => {
+      if (!media.matches) showMenu(false);
+    };
+    media.addEventListener("change", resize);
+    side.current?.querySelector("button")?.focus();
+    return () => {
+      media.removeEventListener("change", resize);
+      menuTrigger.current?.focus();
+    };
+  }, [menu]);
   const page = query.trim() ? "Search results" : section;
   const visible = catalog.filter(([id, title, desc, cat]) =>
     query.trim()
@@ -118,6 +150,7 @@ function App() {
   function start(t: Tool, files: File[] = []) {
     warn("");
     setBatch(files);
+
     setTool(t);
     window.scrollTo(0, 0);
   }
@@ -146,17 +179,19 @@ function App() {
   useEffect(() => {
     const key = (e: KeyboardEvent) => {
       if (e.key === "Escape") {
+        if (document.querySelector("dialog[open]")) return;
         showMenu(false);
-        showHelp(false);
         search("");
         warn("");
       }
       if (
         (e.ctrlKey || e.metaKey) &&
         e.key.toLowerCase() === "k" &&
-        field.current
+        field.current &&
+        !document.querySelector("dialog[open]")
       ) {
         e.preventDefault();
+        showMenu(false);
         field.current.focus();
         field.current.select();
       }
@@ -180,6 +215,7 @@ function App() {
     return items.map(([name, Icon]) => (
       <button
         key={name}
+        aria-current={section === name && !query && !tool ? "page" : undefined}
         className={section === name && !query && !tool ? "active" : ""}
         onClick={() => go(name)}
       >
@@ -212,15 +248,20 @@ function App() {
           onClick={() => showMenu(false)}
         />
       )}
-      <aside className={menu ? "shown" : ""}>
+      <aside
+        ref={side}
+        id="tool-menu"
+        aria-label="Paperkit"
+        className={menu ? "shown" : ""}
+      >
         <button className="brand" onClick={() => go("All tools")}>
           <Logo />
           Paperkit
         </button>
-        <nav>
+        <nav aria-label="Tool categories">
           {navigation(primary)}
           <div className="divider" />
-          <h3>Categories</h3>
+          <div className="categoryLabel">Categories</div>
           {navigation(categories)}
         </nav>
         <div className="asideEnd">
@@ -237,10 +278,13 @@ function App() {
           </button>
         </div>
       </aside>
-      <main>
+      <main inert={menu}>
         <header>
           <button
+            ref={menuTrigger}
             aria-label="Navigation"
+            aria-controls="tool-menu"
+            aria-expanded={menu}
             className="icon mobile"
             onClick={() => showMenu(true)}
           >
@@ -334,8 +378,15 @@ function App() {
                 </p>
               )}
               <div className="toolbar">
-                <h2>{page}</h2>
-                <span className="count">{visible.length}</span>
+                {page === "All tools" ? (
+                  <h2>{page}</h2>
+                ) : (
+                  <h1 className="sectionTitle">{page}</h1>
+                )}
+                <span className="count" role="status" aria-atomic="true">
+                  {visible.length}
+                  <span className="sr-only"> tools</span>
+                </span>
                 <div className="sort">
                   <ArrowUpDown size={16} />
                   <select
@@ -368,7 +419,11 @@ function App() {
                   const active = favorites.includes(t[0]);
                   return (
                     <article key={t[0]}>
-                      <button className="card" onClick={() => start(t)}>
+                      <button
+                        className="card"
+                        data-tool={t[0]}
+                        onClick={() => start(t)}
+                      >
                         <Glyph tool={t} />
                         <div>
                           <h4>{t[1]}</h4>
@@ -421,9 +476,13 @@ function App() {
           )}
         </div>
       </main>
-      <dialog ref={dialog} onCancel={() => setBatch([])}>
+      <dialog
+        aria-labelledby="picker-title"
+        ref={dialog}
+        onCancel={() => setBatch([])}
+      >
         <div className="row">
-          <h2>Choose a tool</h2>
+          <h2 id="picker-title">Choose a tool</h2>
           <button
             className="icon right"
             aria-label="Close"
@@ -468,10 +527,19 @@ function Help({ close }: { close: () => void }) {
     ref.current?.showModal();
   }, []);
   return (
-    <dialog ref={ref} onCancel={close} className="help">
+    <dialog
+      aria-labelledby="help-title"
+      ref={ref}
+      onClose={close}
+      className="help"
+    >
       <div className="row">
-        <h2>Help &amp; shortcuts</h2>
-        <button className="icon right" onClick={close} aria-label="Close">
+        <h2 id="help-title">Help &amp; shortcuts</h2>
+        <button
+          className="icon right"
+          onClick={() => ref.current?.close()}
+          aria-label="Close"
+        >
           <X />
         </button>
       </div>
@@ -497,7 +565,7 @@ function Help({ close }: { close: () => void }) {
       </p>
       <div className="row">
         <LockKeyhole size={18} />
-        Paperkit 0.5 · Local processing
+        Paperkit 0.6.0 · Local processing
       </div>
       <p>
         Preferences, favorites and saved workflows stay on this device. Your

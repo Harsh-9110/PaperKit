@@ -33,6 +33,7 @@ import {
   initial,
   open,
   processFiles,
+  previewBlob,
   render,
   type Input,
   type Settings,
@@ -62,16 +63,19 @@ function Preview({
   useEffect(() => {
     if (!item.view) return;
     const div = ref.current!;
-    let active = true;
+    let active = true,
+      url = "";
     set(undefined);
     fail(false);
     const observer = new IntersectionObserver(([e]) => {
       if (!e.isIntersecting) return;
       observer.disconnect();
       render(item.view!, page, large ? 1100 : 220, angle)
-        .then(({ canvas }) => {
+        .then(async ({ canvas }) => {
+          const blob = await previewBlob(canvas, "image/jpeg");
           if (active) {
-            set(canvas.toDataURL("image/jpeg", 0.9));
+            url = URL.createObjectURL(blob);
+            set(url);
           }
         })
         .catch(() => {
@@ -81,6 +85,7 @@ function Preview({
     observer.observe(div);
     return () => {
       active = false;
+      if (url) URL.revokeObjectURL(url);
       observer.disconnect();
     };
   }, [item, page, large, angle]);
@@ -263,12 +268,14 @@ export function Workspace({
     status("Opening files…");
     warn("");
     try {
-      for (const f of batch)
+      for (const f of batch) {
+        if (!alive.current) break;
         loaded.push(
           source || id === "unlock" || id === "repair"
             ? { file: f, count: 0 }
             : await open(f, images),
         );
+      }
       if (!alive.current) {
         loaded.forEach(dispose);
         return;
@@ -404,7 +411,7 @@ export function Workspace({
       >
         <Glyph tool={tool} />
         <div>
-          <h1>{title}</h1>
+          <h1 tabIndex={-1}>{title}</h1>
           <p>{first && advanced && !more ? first.file.name : desc}</p>
         </div>
         {first && advanced && !more && (
@@ -463,7 +470,7 @@ export function Workspace({
               {error}
             </p>
           )}
-          {busy && <p>{busy}</p>}
+          {busy && <p role="status">{busy}</p>}
           {isImport(id) ? (
             <OfficeImport input={first} id={id} />
           ) : isExport(id) ? (

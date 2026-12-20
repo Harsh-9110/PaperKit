@@ -6,10 +6,10 @@
   color: #202033;
   --bg: #fff;
   --pale: #f8f9fc;
-  --muted: #686d80;
+  --muted: #5e6376;
   --soft: #f2f3f8;
   --edge: #e5e6ef;
-  --purple: #6846ee;
+  --purple: #5d39db;
   --lav: #eeeaff;
   --side: 235px;
   --gutter: clamp(28px, 3.6vw, 65px);
@@ -58,10 +58,7 @@ a {
   justify-content: center;
   gap: 9px;
   cursor: pointer;
-  transition:
-    background 0.17s,
-    color 0.17s,
-    border-color 0.17s;
+  transition: border-color 0.17s;
 }
 button:disabled {
   cursor: default;
@@ -190,12 +187,12 @@ nav button.active {
   background: var(--edge);
   margin: 22px 10px 25px;
 }
-h3 {
+.categoryLabel {
   font-size: 11px;
   text-transform: uppercase;
   letter-spacing: 1.4px;
   margin: 0 15px 12px;
-  color: #8a8e9f;
+  color: var(--muted);
   font-weight: 670;
 }
 .asideEnd {
@@ -206,7 +203,7 @@ h3 {
   padding: 15px 12px;
   background: #ecf8f4;
   border-radius: 12px;
-  color: #168761;
+  color: #106d4e;
   gap: 9px;
   align-items: flex-start;
   margin-bottom: 13px;
@@ -220,7 +217,7 @@ h3 {
   font-size: 11.5px;
   letter-spacing: -0.15px;
   margin-top: 5px;
-  color: #477569;
+  color: #386456;
 }
 .dark .privacy {
   background: #14312b;
@@ -269,6 +266,8 @@ header {
 }
 .search:focus-within {
   border-color: var(--purple);
+  outline: 2px solid var(--purple);
+  outline-offset: 2px;
 }
 .search input {
   border: 0;
@@ -280,7 +279,7 @@ header {
   padding: 0;
 }
 input::placeholder {
-  color: #878b9d;
+  color: var(--muted);
 }
 kbd {
   display: inline-block;
@@ -364,7 +363,7 @@ kbd {
 }
 .hero .row span {
   font-size: 13.5px;
-  color: #77738c;
+  color: #615c77;
 }
 .primary,
 .secondary {
@@ -456,7 +455,10 @@ article {
   position: relative;
   background: var(--bg);
   box-shadow: 0 2px 4px #24244703;
-  transition: all 0.16s;
+  transition:
+    transform 0.16s,
+    box-shadow 0.16s,
+    border-color 0.16s;
 }
 article:hover {
   border-color: #b8a8ff;
@@ -506,11 +508,11 @@ article:hover {
   position: absolute;
   top: 13px;
   right: 12px;
-  color: #bdc1ce;
+  color: #84899c;
 }
 .star.starred,
 .star:hover:not(:disabled) {
-  color: #f4ae27;
+  color: #996600;
 }
 .card p {
   margin-top: 6px;
@@ -1062,5 +1064,42 @@ dialog::backdrop {
 @media (prefers-reduced-motion: reduce) {
   * {
     transition: none !important;
+  }
+}
+
+.sectionTitle {
+  font-size: clamp(18px, 2vw, 23px);
+  font-weight: 690;
+}
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  clip-path: inset(50%);
+  overflow: hidden;
+  white-space: nowrap;
+}
+.dark .star.starred,
+.dark .star:hover:not(:disabled) {
+  color: #ffce63;
+}
+.dark .star:not(.starred):not(:hover) {
+  color: var(--muted);
+}
+:focus-visible {
+  outline-color: var(--purple);
+}
+.toolTitle h1:focus {
+  outline: none;
+}
+.card:focus-visible {
+  outline-offset: -3px;
+}
+@media (prefers-reduced-motion: reduce) {
+  .spin {
+    animation: none;
+  }
+  article:hover {
+    transform: none;
   }
 }
