@@ -22,7 +22,7 @@ if ($PSCmdlet.ParameterSetName -eq 'Store') {
         }
     }
     if ($id.Name -notmatch '^[a-zA-Z0-9.-]{3,50}$' -or !$id.Publisher.StartsWith('CN=') -or
-        $id.DisplayName -cne 'Paperkit') { throw 'Verify the reserved name and Partner Center identity' }
+        $id.DisplayName -cne 'PaperKit') { throw 'Verify the reserved name and Partner Center identity' }
     $package.Identity.Name = $id.Name
     $package.Identity.Publisher = $id.Publisher
     $package.Properties.PublisherDisplayName = $id.PublisherDisplayName
