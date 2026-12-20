@@ -18,7 +18,7 @@ The app verifies pack data against a built-in list of checksums. Model files sta
 
 Favorites, appearance, sort order and explicitly saved batch profiles use local storage. Saved profiles include any watermark text you enter. Avoid putting sensitive information in a reusable profile. Remove saved profiles in Batch workflows and delete unwanted exports from the folder where you saved them.
 
-Clearing the app's browser storage also removes saved preferences and installed packs. The Windows app keeps its WebView2 profile under `%LOCALAPPDATA%\Paperkit\Browser`. Close Paperkit before managing that profile. Clearing the profile resets the app, including its packs and saved workflows.
+Clearing the app's browser storage also removes saved preferences and installed packs. The Windows app keeps its WebView2 profile under `%LOCALAPPDATA%\Paperkit\Browser`. Windows can redirect this folder into private app storage for an MSIX installation. Close Paperkit before managing that profile. Clearing the profile resets the app, including its packs and saved workflows.
 
 ## Support
 

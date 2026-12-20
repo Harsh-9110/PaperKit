@@ -13,3 +13,7 @@ playwright-report/
 *.pem
 *.key
 *.crt
+
+*.msix
+*.cer
+*.local.json

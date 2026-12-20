@@ -8,7 +8,7 @@ A free, local PDF toolkit for Windows x64 and current desktop versions of Edge a
 
 ### Get Paperkit
 
-Choose a download from the [0.6.0 release](https://github.com/Harsh-9110/PaperKit/releases/tag/v0.6.0). Extract the Windows ZIP before opening **Paperkit.exe**. The Windows build requires the WebView2 Runtime and is unsigned. If Windows blocks it, use the standalone HTML. The Microsoft Store version is planned for Phase 7.
+Choose a download from the [0.6.0 release](https://github.com/Harsh-9110/PaperKit/releases/tag/v0.6.0). Extract the Windows ZIP before opening **Paperkit.exe**. The Windows build requires the WebView2 Runtime and is unsigned. If Windows blocks it, use the standalone HTML. The [Microsoft Store package and listing](store/README.md) are in testing. Store publication is pending.
 
 ## Try it
 

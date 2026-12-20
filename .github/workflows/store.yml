@@ -1,0 +1,26 @@
+name: Store packaging
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - 'store/**'
+      - 'PRIVACY.md'
+      - '.github/workflows/store.yml'
+permissions:
+  contents: read
+jobs:
+  msix:
+    runs-on: windows-2025
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Build and inspect both unsigned MSIX versions
+        run: |
+          ./store/build.ps1 -Baseline
+          ./store/build.ps1
+      - name: Sign temporary copies and exercise Windows deployment
+        shell: powershell
+        run: ./store/test-install.ps1
