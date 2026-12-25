@@ -1,12 +1,14 @@
 # Paperkit
 
-A free, local PDF toolkit for Windows x64 and current desktop versions of Edge and Chrome. Paperkit 0.6.0 includes 37 tools. There are no accounts, paid features or usage quotas.
+A free, local PDF toolkit for Windows x64 and current desktop versions of Edge and Chrome. Paperkit 0.7.0 includes 37 tools. There are no accounts, paid features or usage quotas.
 
 [Download for Windows](https://github.com/Harsh-9110/PaperKit/releases/download/v0.6.0/Paperkit-0.6.0-Windows-x64.zip) · [Standalone HTML](https://github.com/Harsh-9110/PaperKit/releases/download/v0.6.0/Paperkit-0.6.0.html) · [Checksums](https://github.com/Harsh-9110/PaperKit/releases/download/v0.6.0/SHA256SUMS.txt) · [Release notes](RELEASE.md) · [Privacy](PRIVACY.md)
 
 ![Paperkit library with tools and a local file picker](docs/home.png)
 
 ### Get Paperkit
+
+The 0.7.0 source adds offline Hindi OCR and a scan quality selector. To try it, use the latest successful [Windows build](https://github.com/Harsh-9110/PaperKit/actions/workflows/check.yml) and download Paperkit-downloads, or build from source. The links above still point to the published 0.6.0 release.
 
 Choose a download from the [0.6.0 release](https://github.com/Harsh-9110/PaperKit/releases/tag/v0.6.0). Extract the Windows ZIP before opening **Paperkit.exe**. The Windows build requires the WebView2 Runtime and is unsigned. If Windows blocks it, use the standalone HTML. The [Microsoft Store package and listing](store/README.md) are in testing. Store publication is pending.
 
@@ -77,7 +79,7 @@ Use **Pages to export** to select a range in any of the new PDF export tools. Le
 ![Marking areas for removal on a sample invoice](docs/redact.png)
 
 - **Scan to PDF** — Import JPG or PNG photos and scans. Rotate a page, estimate the skew from horizontal text lines, adjust the angle by hand or apply a grayscale or high-contrast filter. The tool imports files and does not control scanner hardware.
-- **OCR PDF** — Select English, French or Spanish and choose a searchable PDF or UTF-8 text. Recognition uses [Tesseract](https://github.com/naptha/tesseract.js-core) on this device. Searchable copies use page images and a transparent Western Latin text layer. Review recognition results, especially for tables, handwriting and low-resolution scans. Use text export for characters missing from the PDF font.
+- **OCR PDF** — Choose Hindi (हिन्दी), English, French or Spanish in 0.7.0. All four [Tesseract](https://github.com/naptha/tesseract.js-core) models are bundled. Export UTF-8 text or a searchable copy with a Unicode text layer over each page image. Auto retries low-confidence pages with local sharpening. Use Blurry or faded to always compare two passes, or Clear for a single pass. Pages over 12 megapixels at 200 dpi use the original pass to limit memory. Check numbers, decimal points and names, especially on faint or handwritten pages.
 - **Repair PDF** — Rebuild the PDF index, reopen the result and check page rendering. If this fails, image recovery can preserve the appearance of renderable pages. Missing source data cannot be reconstructed.
 - **Protect PDF** — Create an AES-256 encrypted copy with a new password. Store that password separately. Paperkit cannot recover a lost password.
 - **Unlock PDF** — Supply the current password to export an unprotected copy. Restricted files may require the owner password. Handle the exported copy accordingly.

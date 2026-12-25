@@ -1,34 +1,44 @@
-import { PDFDocument, StandardFonts } from "pdf-lib";
-import { gunzipSync } from "fflate";
+import { PDFDocument } from "pdf-lib";
 import { render, encode, groups, type Input, type Result } from "./pdf";
 import { pdfResult } from "./raster";
+import { addOcrLayer } from "./ocrLayer";
 import core from "tesseract.js-core/tesseract-core-lstm.wasm.js?raw";
 import adapter from "./recognize.worker.js?raw";
 declare const __MODELS__: Record<string, string>;
-export const languages = { eng: "English", spa: "Spanish", fra: "French" };
+export const languages = {
+  eng: "English",
+  hin: "Hindi (हिन्दी)",
+  spa: "Spanish",
+  fra: "French",
+};
 export type Language = keyof typeof languages;
+export type ScanMode = "auto" | "original" | "enhance";
 type Response = { text: string; tsv: string };
 function request(
   worker: Worker,
-  data: { model: Uint8Array; lang: Language } | { image: Uint8Array },
+  data:
+    | { model: string; lang: Language }
+    | { image: Uint8Array; quality: ScanMode },
   signal: AbortSignal,
 ) {
   return new Promise<Response>((resolve, reject) => {
+    if (signal.aborted) return reject(Error("Recognition canceled."));
     function cancel() {
       reject(Error("Recognition canceled."));
     }
-    if (signal.aborted) return cancel();
     signal.addEventListener("abort", cancel, { once: true });
     worker.onmessage = (e) => {
       signal.removeEventListener("abort", cancel);
       if (e.data.error) reject(Error(e.data.error));
       else resolve(e.data);
     };
-    worker.onerror = () =>
+    worker.onerror = () => {
+      signal.removeEventListener("abort", cancel);
       reject(
         Error("Unable to start the offline OCR worker. Use a current browser."),
       );
-    worker.postMessage(data);
+    };
+    worker.postMessage(data, "image" in data ? [data.image.buffer] : []);
   });
 }
 export async function recognize(
@@ -36,15 +46,14 @@ export async function recognize(
   lang: Language,
   range: string,
   txt: boolean,
+  quality: ScanMode,
   signal: AbortSignal,
   report: (s: string) => void,
 ): Promise<Result> {
   const indices = range.trim()
     ? Array.from(new Set(groups(range, input.count).flat()))
     : Array.from({ length: input.count }, (_, i) => i);
-  const doc = await PDFDocument.create(),
-    font = await doc.embedFont(StandardFonts.Helvetica);
-  const supported = new Set(font.getCharacterSet());
+  const doc = await PDFDocument.create();
   const url = URL.createObjectURL(
     new Blob([core, "\n", adapter], { type: "text/javascript" }),
   );
@@ -52,16 +61,13 @@ export async function recognize(
   const pages: string[] = [];
   try {
     report("Loading " + languages[lang] + "…");
-    const compressed = Uint8Array.from(atob(__MODELS__[lang]), (c) =>
-      c.charCodeAt(0),
-    );
-    await request(worker, { model: gunzipSync(compressed), lang }, signal);
+    await request(worker, { model: __MODELS__[lang], lang }, signal);
     for (const [n, i] of indices.entries()) {
       report("Reading page " + (n + 1) + " of " + indices.length);
       const { canvas, w, h } = await render(input.view!, i + 1, 0, 0, 200);
       const result = await request(
         worker,
-        { image: await encode(canvas, "image/png") },
+        { image: await encode(canvas, "image/png"), quality },
         signal,
       );
       pages.push(result.text.trim());
@@ -71,27 +77,7 @@ export async function recognize(
           await encode(canvas, "image/jpeg", 0.94),
         );
         page.drawImage(img, { width: w, height: h });
-        // Place searchable, transparent words at their recognized bounding boxes.
-        for (const row of result.tsv.split("\n")) {
-          const fields = row.split("\t");
-          if (fields[0] !== "5" || fields.length < 12) continue;
-          const [x, y, width, height] = fields.slice(6, 10).map(Number);
-          const word = Array.from(fields[11].trim())
-            .filter((c) => supported.has(c.codePointAt(0)!))
-            .join("");
-          if (!word || !width || !height) continue;
-          const size = Math.min(
-            ((height * h) / canvas.height) * 1.4,
-            (width * w) / canvas.width / font.widthOfTextAtSize(word, 1),
-          );
-          page.drawText(word, {
-            x: (x * w) / canvas.width,
-            y: h - ((y + height) * h) / canvas.height,
-            font,
-            size,
-            opacity: 0,
-          });
-        }
+        addOcrLayer(page, result.tsv, canvas.width, canvas.height);
       }
       canvas.width = 0;
     }

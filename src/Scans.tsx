@@ -10,7 +10,12 @@ import { PDFDocument } from "pdf-lib";
 import { fitSheet, Pager, useExport, usePage } from "./desk";
 import { type Input, encode } from "./pdf";
 import { type Collection } from "./Workflows";
-import { languages, recognize, type Language } from "./recognize";
+import {
+  languages,
+  recognize,
+  type Language,
+  type ScanMode,
+} from "./recognize";
 import { pdfResult } from "./raster";
 
 export function OcrDesk({ input }: { input: Input }) {
@@ -18,6 +23,7 @@ export function OcrDesk({ input }: { input: Input }) {
     [zoom, scale] = useState(100);
   const { page, failed } = usePage(input, num);
   const [lang, set] = useState<Language>("eng"),
+    [quality, setQuality] = useState<ScanMode>("auto"),
     [txt, mode] = useState(false),
     [range, pages] = useState("");
   const out = useExport(),
@@ -79,6 +85,20 @@ export function OcrDesk({ input }: { input: Input }) {
             </select>
           </label>
           <label>
+            Scan quality
+            <select
+              value={quality}
+              onChange={(e) => {
+                setQuality(e.target.value as ScanMode);
+                out.clear();
+              }}
+            >
+              <option value="auto">Auto · retry unclear pages</option>
+              <option value="enhance">Blurry or faded · enhance</option>
+              <option value="original">Clear · original scan</option>
+            </select>
+          </label>
+          <label>
             Pages to export
             <input
               value={range}
@@ -90,8 +110,10 @@ export function OcrDesk({ input }: { input: Input }) {
             />
           </label>
           <p>
-            Use page ranges like 1, 3-5. Recognition runs offline on this
-            device. Review the text for mistakes.
+            All four languages work offline. Enter pages like 1, 3-5.
+            {quality === "enhance" &&
+              " Compares two passes per page. The visible scan stays unchanged."}{" "}
+            Check names and numbers after recognition.
           </p>
           {!txt && (
             <p className="advice">
@@ -107,6 +129,7 @@ export function OcrDesk({ input }: { input: Input }) {
             lang,
             range,
             txt,
+            quality,
             abort.current.signal,
             out.report,
           );

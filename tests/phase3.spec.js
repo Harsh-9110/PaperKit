@@ -142,6 +142,85 @@ test("recognition on image-only pages in three offline languages", async ({
     expect(txt.toString()).toMatch(word);
   }
 });
+async function printedScan(page, hindi) {
+  const font = hindi
+    ? (
+        await readFile(
+          "node_modules/@fontsource/noto-sans-devanagari/files/noto-sans-devanagari-devanagari-400-normal.woff2",
+        )
+      ).toString("base64")
+    : "";
+  const data = await page.evaluate(async (font) => {
+    const c = document.createElement("canvas");
+    c.width = 1250;
+    c.height = 650;
+    const ctx = c.getContext("2d");
+    ctx.fillStyle = "white";
+    ctx.fillRect(0, 0, c.width, c.height);
+    ctx.fillStyle = "black";
+    if (font) {
+      const face = new FontFace(
+        "HindiTest",
+        "url(data:font/woff2;base64," + font + ")",
+      );
+      document.fonts.add(await face.load());
+      ctx.font = "58px HindiTest";
+      ctx.fillText("भारत की राजधानी नई दिल्ली है", 85, 180);
+      ctx.fillText("हिन्दी भाषा", 85, 290);
+    } else {
+      ctx.filter = "blur(3.5px)";
+      ctx.font = "44px Arial";
+      ctx.fillText("Invoice number 8243", 90, 180);
+      ctx.font = "30px Arial";
+      ctx.fillText("2026   725.80   AB-9514", 90, 290);
+    }
+    return c.toDataURL();
+  }, font);
+  const doc = await PDFDocument.create(),
+    image = await doc.embedPng(data);
+  doc.addPage([450, 234]).drawImage(image, { width: 450, height: 234 });
+  return pdf(await doc.save(), "printed.pdf");
+}
+
+test("Hindi text survives offline OCR, searchable PDF and re-extraction", async ({
+  page,
+}, info) => {
+  const network = [];
+  page.on("request", (r) => {
+    if (/^https?:/.test(r.url())) network.push(r.url());
+  });
+  await start(page, "OCR PDF", await printedScan(page, true));
+  await page.getByLabel("Document language").selectOption("hin");
+  const copy = await download(page, info);
+  await page.getByLabel("Output").selectOption("text");
+  const text = await download(page, info);
+  await page.locator(".back").click();
+  await start(page, "PDF to text", pdf(copy, "search.pdf"));
+  const extracted = await download(page, info);
+  for (const bytes of [text, extracted]) {
+    expect(bytes.toString().replace(/\s+/g, " ")).toContain(
+      "भारत की राजधानी नई दिल्ली",
+    );
+  }
+  expect(network).toEqual([]);
+});
+test("auto and enhanced OCR recover details lost on a blurred scan", async ({
+  page,
+}, info) => {
+  await start(page, "OCR PDF", await printedScan(page, false));
+  await page.getByLabel("Output").selectOption("text");
+  for (const quality of ["auto", "original", "enhance"]) {
+    const select = page.getByLabel("Scan quality");
+    if (quality === "auto") await expect(select).toHaveValue("auto");
+    else await select.selectOption(quality);
+    const text = (await download(page, info)).toString();
+    expect(text).toContain("8243");
+    if (quality !== "original") {
+      expect(text).toContain("2026");
+      expect(text).toContain("AB-9514");
+    }
+  }
+});
 test("password round trip and wrong password rejection", async ({
   page,
 }, info) => {
@@ -269,13 +348,11 @@ test("certificate signature verifies with OpenSSL", async ({ page }, info) => {
     pem,
   );
   await start(page, "Digital signature", await fixture());
-  await page
-    .locator(".controls input[type=file]")
-    .setInputFiles({
-      name: "fixture.p12",
-      mimeType: "application/x-pkcs12",
-      buffer: pfx,
-    });
+  await page.locator(".controls input[type=file]").setInputFiles({
+    name: "fixture.p12",
+    mimeType: "application/x-pkcs12",
+    buffer: pfx,
+  });
   await page.getByLabel("Certificate password").fill("incorrect");
   await page.locator(".controls .primary").click();
   await expect(page.getByRole("alert")).toContainText("signing key");

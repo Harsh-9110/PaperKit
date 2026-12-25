@@ -117,15 +117,17 @@ function App() {
           cat,
           id === "summarize" || id === "translate"
             ? "ai summary language translation offline"
-            : isImport(id) && id !== "htmlIn"
-              ? "office to pdf"
-              : id === "images"
-                ? "jpeg jpg png to pdf"
-                : id === "edit"
-                  ? "highlight annotate draw insert"
-                  : id === "forms"
-                    ? "acroform"
-                    : " ",
+            : id === "ocr"
+              ? "Hindi हिंदी हिन्दी searchable scan blurry offline"
+              : isImport(id) && id !== "htmlIn"
+                ? "office to pdf"
+                : id === "images"
+                  ? "jpeg jpg png to pdf"
+                  : id === "edit"
+                    ? "highlight annotate draw insert"
+                    : id === "forms"
+                      ? "acroform"
+                      : " ",
         ]
           .join(" ")
           .toLowerCase()
@@ -565,7 +567,7 @@ function Help({ close }: { close: () => void }) {
       </p>
       <div className="row">
         <LockKeyhole size={18} />
-        Paperkit 0.6.0 · Local processing
+        Paperkit 0.7.0 · Local processing
       </div>
       <p>
         Preferences, favorites and saved workflows stay on this device. Your

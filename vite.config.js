@@ -65,7 +65,7 @@ const licenses =
   ) +
   "\n\n" +
   "@nodable/entities 3.1.0 by Amit Gupta (MIT). See the MIT terms under fast-xml-parser.\n\n" +
-  "Tesseract OCR trained data for English, French and Spanish (tessdata, Apache-2.0), distributed by @tesseract.js-data (MIT).\n\n" +
+  "Tesseract OCR trained data for English, French, Hindi and Spanish (tessdata, Apache-2.0), distributed by @tesseract.js-data (MIT).\n\n" +
   packages
     .map((pkg) => {
       const dir = path.join("node_modules", pkg);
@@ -101,7 +101,7 @@ const fontFiles = [
     .toString("base64"),
 );
 const models = Object.fromEntries(
-  ["eng", "spa", "fra"].map((lang) => [
+  ["eng", "spa", "fra", "hin"].map((lang) => [
     lang,
     fs
       .readFileSync(

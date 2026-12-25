@@ -1,6 +1,6 @@
 # Paperkit privacy guide
 
-Applies to the Windows x64 app and the standalone HTML file for Paperkit 0.6.0.
+Applies to the Windows x64 app and the standalone HTML file for Paperkit 0.6.0 and 0.7.0.
 
 ## Documents and credentials
 
