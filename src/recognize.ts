@@ -64,7 +64,14 @@ export async function recognize(
     await request(worker, { model: __MODELS__[lang], lang }, signal);
     for (const [n, i] of indices.entries()) {
       report("Reading page " + (n + 1) + " of " + indices.length);
-      const { canvas, w, h } = await render(input.view!, i + 1, 0, 0, 200);
+      const { canvas, w, h } = await render(
+        input.view!,
+        i + 1,
+        0,
+        0,
+        200,
+        signal,
+      );
       const result = await request(
         worker,
         { image: await encode(canvas, "image/png"), quality },

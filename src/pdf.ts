@@ -164,8 +164,10 @@ export async function render(
   width: number,
   rotation = 0,
   dpi = 0,
+  signal?: AbortSignal,
 ) {
   const page = await view.getPage(num);
+  signal?.throwIfAborted();
   const base = page.getViewport({
     scale: 1,
     rotation: (page.rotate + rotation) % 360,
@@ -182,9 +184,13 @@ export async function render(
   const canvas = document.createElement("canvas");
   canvas.width = Math.ceil(viewport.width);
   canvas.height = Math.ceil(viewport.height);
+  const task = page.render({ canvas, viewport, background: "white" });
+  const cancel = () => task.cancel();
+  signal?.addEventListener("abort", cancel, { once: true });
   try {
-    await page.render({ canvas, viewport, background: "white" }).promise;
+    await task.promise;
   } finally {
+    signal?.removeEventListener("abort", cancel);
     page.cleanup();
   }
   return { canvas, w: base.width, h: base.height };

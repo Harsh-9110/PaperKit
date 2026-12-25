@@ -63,6 +63,7 @@ function Preview({
   useEffect(() => {
     if (!item.view) return;
     const div = ref.current!;
+    const controller = new AbortController();
     let active = true,
       url = "";
     set(undefined);
@@ -70,7 +71,7 @@ function Preview({
     const observer = new IntersectionObserver(([e]) => {
       if (!e.isIntersecting) return;
       observer.disconnect();
-      render(item.view!, page, large ? 1100 : 220, angle)
+      render(item.view!, page, large ? 1100 : 220, angle, 0, controller.signal)
         .then(async ({ canvas }) => {
           const blob = await previewBlob(canvas, "image/jpeg");
           if (active) {
@@ -84,6 +85,7 @@ function Preview({
     });
     observer.observe(div);
     return () => {
+      controller.abort();
       active = false;
       if (url) URL.revokeObjectURL(url);
       observer.disconnect();

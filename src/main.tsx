@@ -1,5 +1,6 @@
 import { canLeave } from "./desk";
-import { useState, useEffect, useRef } from "react";
+import { findTools } from "./search";
+import { memo, useState, useEffect, useRef, useMemo } from "react";
 import { createRoot } from "react-dom/client";
 import {
   Languages,
@@ -32,6 +33,8 @@ import { Logo, Flight, Glyph } from "./Artwork";
 import { catalog, imageFile, importer, isImport, type Tool } from "./catalog";
 import { Workspace } from "./Workspace";
 
+import "./glass.css";
+const ToolGlyph = memo(Glyph);
 declare const __NOTICES__: string;
 const categories = [
   ["Organize", Layers3],
@@ -109,36 +112,22 @@ function App() {
     };
   }, [menu]);
   const page = query.trim() ? "Search results" : section;
-  const visible = catalog.filter(([id, title, desc, cat]) =>
-    query.trim()
-      ? [
-          title,
-          desc,
-          cat,
-          id === "summarize" || id === "translate"
-            ? "ai summary language translation offline"
-            : id === "ocr"
-              ? "Hindi हिंदी हिन्दी searchable scan blurry offline"
-              : isImport(id) && id !== "htmlIn"
-                ? "office to pdf"
-                : id === "images"
-                  ? "jpeg jpg png to pdf"
-                  : id === "edit"
-                    ? "highlight annotate draw insert"
-                    : id === "forms"
-                      ? "acroform"
-                      : " ",
-        ]
-          .join(" ")
-          .toLowerCase()
-          .includes(query.trim().toLowerCase())
-      : section === "All tools" ||
-        (section === "Favorites" ? favorites.includes(id) : cat === section),
-  );
-  if (sort !== "Recommended")
-    visible.sort(
-      (a, b) => a[1].localeCompare(b[1]) * (sort === "A to Z" ? 1 : -1),
-    );
+  const visible = useMemo(() => {
+    const tools = query.trim()
+      ? findTools(query)
+      : catalog.filter(
+          ([id, , , category]) =>
+            section === "All tools" ||
+            (section === "Favorites"
+              ? favorites.includes(id)
+              : category === section),
+        );
+    if (sort !== "Recommended")
+      tools.sort(
+        (a, b) => a[1].localeCompare(b[1]) * (sort === "A to Z" ? 1 : -1),
+      );
+    return tools;
+  }, [query, section, favorites, sort]);
   function go(to: string) {
     if (!canLeave()) return;
     select(to);
@@ -281,7 +270,7 @@ function App() {
         </div>
       </aside>
       <main inert={menu}>
-        <header>
+        <header className={tool ? undefined : "libraryBar"}>
           <button
             ref={menuTrigger}
             aria-label="Navigation"
@@ -299,13 +288,39 @@ function App() {
           </div>
           {!tool && (
             <div className="search">
-              <Search size={18} />
+              <button
+                className="searchAction"
+                aria-label="Focus search"
+                onClick={() => {
+                  field.current?.focus();
+                  field.current?.select();
+                }}
+              >
+                <Search size={18} />
+              </button>
               <input
                 ref={field}
                 value={query}
                 placeholder="Search tools..."
                 aria-label="Search tools"
+                autoComplete="off"
+                enterKeyHint="go"
+                maxLength={120}
+                onKeyDown={(e) => {
+                  if (e.nativeEvent.isComposing || !visible.length) return;
+                  if (e.key === "Enter" && query.trim()) {
+                    e.preventDefault();
+                    start(visible[0]);
+                  }
+                  if (e.key === "ArrowDown") {
+                    e.preventDefault();
+                    document
+                      .querySelector<HTMLButtonElement>(".grid .card")
+                      ?.focus();
+                  }
+                }}
                 onChange={(e) => {
+                  if (window.scrollY > 0) window.scrollTo(0, 0);
                   search(e.target.value);
                   warn("");
                 }}
@@ -313,13 +328,16 @@ function App() {
               {query ? (
                 <button
                   className="icon"
-                  onClick={() => search("")}
+                  onClick={() => {
+                    search("");
+                    field.current?.focus();
+                  }}
                   aria-label="Clear search"
                 >
                   <X size={16} />
                 </button>
               ) : (
-                <kbd>Ctrl K</kbd>
+                <kbd onClick={() => field.current?.focus()}>Ctrl K</kbd>
               )}
             </div>
           )}
@@ -332,13 +350,19 @@ function App() {
             {dark ? <Sun /> : <Moon />}
           </button>
         </header>
-        <div className="content">
+        <div className="content" key={tool?.[0] ?? section}>
           {tool ? (
             <Workspace
               key={tool[0]}
               tool={tool}
               initialFiles={batch}
-              back={() => go(section)}
+              back={() => {
+                if (canLeave()) {
+                  setTool(undefined);
+                  setBatch([]);
+                  warn("");
+                }
+              }}
             />
           ) : (
             <>
@@ -416,7 +440,29 @@ function App() {
                   ))}
                 </div>
               </div>
-              <div className={list ? "grid list" : "grid"}>
+              <div
+                className={list ? "grid list" : "grid"}
+                onKeyDown={(e) => {
+                  if (
+                    !query.trim() ||
+                    !(e.target instanceof HTMLButtonElement) ||
+                    !e.target.matches(".card")
+                  )
+                    return;
+                  if (e.key !== "ArrowUp" && e.key !== "ArrowDown") return;
+                  e.preventDefault();
+                  const buttons = Array.from(
+                    e.currentTarget.querySelectorAll<HTMLButtonElement>(
+                      ".card",
+                    ),
+                  );
+                  const next =
+                    buttons.indexOf(e.target) +
+                    (e.key === "ArrowDown" ? 1 : -1);
+                  if (next < 0) field.current?.focus();
+                  else buttons[next]?.focus();
+                }}
+              >
                 {visible.map((t) => {
                   const active = favorites.includes(t[0]);
                   return (
@@ -426,7 +472,7 @@ function App() {
                         data-tool={t[0]}
                         onClick={() => start(t)}
                       >
-                        <Glyph tool={t} />
+                        <ToolGlyph tool={t} />
                         <div>
                           <h4>{t[1]}</h4>
                           <p>{t[2]}</p>
@@ -501,22 +547,24 @@ function App() {
           {batch[0]?.name}
         </p>
         <div className="picker">
-          {catalog
-            .filter(
-              (t) => !isImport(t[0]) && t[0] !== "images" && t[0] !== "scan",
-            )
-            .map((t) => (
-              <button
-                key={t[0]}
-                onClick={() => {
-                  dialog.current?.close();
-                  start(t, batch);
-                }}
-              >
-                <Glyph tool={t} />
-                {t[1]}
-              </button>
-            ))}
+          {batch.length > 0 &&
+            !tool &&
+            catalog
+              .filter(
+                (t) => !isImport(t[0]) && t[0] !== "images" && t[0] !== "scan",
+              )
+              .map((t) => (
+                <button
+                  key={t[0]}
+                  onClick={() => {
+                    dialog.current?.close();
+                    start(t, batch);
+                  }}
+                >
+                  <ToolGlyph tool={t} />
+                  {t[1]}
+                </button>
+              ))}
         </div>
       </dialog>
       {help && <Help close={() => showHelp(false)} />}
@@ -547,7 +595,7 @@ function Help({ close }: { close: () => void }) {
       </div>
       <p>
         <kbd>Ctrl K</kbd> Search the tool library. <kbd>Esc</kbd> Clear the
-        search.
+        search. <kbd>Enter</kbd> Open the first result.
       </p>
       <p>
         Drop an Office or HTML file to convert it to PDF. Drop one PDF on the

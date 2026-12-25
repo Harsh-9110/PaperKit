@@ -125,3 +125,49 @@ test("preview buffers and document workers are released on tool exit", async ({
   await page.locator(".back").click();
   await expect.poll(() => page.workers().length).toBe(0);
 });
+
+test("rank tools across words, open by keyboard and keep the query on return", async ({
+  page,
+}) => {
+  const field = page.getByLabel("Search tools");
+  await page.getByRole("button", { name: "Focus search" }).click();
+  await expect(field).toBeFocused();
+  await field.fill("  pdf  to word ");
+  await expect(page.locator(".card h4").first()).toHaveText("PDF to Word");
+  await field.fill("हिंदी ocr");
+  await expect(page.locator(".card")).toHaveCount(1);
+  await field.press("ArrowDown");
+  await expect(page.locator(".card")).toBeFocused();
+  await page.keyboard.press("ArrowUp");
+  await expect(field).toBeFocused();
+  await field.press("Enter");
+  await expect(page.locator(".toolTitle h1")).toHaveText("OCR PDF");
+  await page.locator(".back").click();
+  await expect(field).toHaveValue("हिंदी ocr");
+  await page.getByRole("button", { name: "Clear search" }).click();
+  await expect(field).toBeFocused();
+  await expect(page.locator("article")).toHaveCount(37);
+});
+test("revisiting a recent preview skips a second canvas encoding", async ({
+  page,
+}) => {
+  await page.evaluate(() => {
+    const original = HTMLCanvasElement.prototype.toBlob;
+    window.countPreviews = 0;
+    HTMLCanvasElement.prototype.toBlob = function (...args) {
+      window.countPreviews++;
+      return original.apply(this, args);
+    };
+  });
+  await page.locator(".card").getByText("Crop PDF", { exact: true }).click();
+  await page.locator(".workspace > input").setInputFiles(await sample());
+  const preview = page.getByAltText("Crop preview");
+  await expect(preview).toBeVisible();
+  await page.getByLabel("Next page").click();
+  await expect(preview).toBeVisible();
+  const count = await page.evaluate(() => window.countPreviews);
+  expect(count).toBeGreaterThanOrEqual(2);
+  await page.getByLabel("Previous page").click();
+  await expect(preview).toBeVisible();
+  expect(await page.evaluate(() => window.countPreviews)).toBe(count);
+});

@@ -1,5 +1,5 @@
 import { SaveFile } from "./SaveFile";
-import { useEffect, useState } from "react";
+import { useEffect, useState, useMemo } from "react";
 import {
   ChevronLeft,
   ChevronRight,
@@ -19,28 +19,48 @@ export function usePage(input: Input, num: number, width = 1250) {
     item: Input;
     num: number;
   }>();
+  // Hold at most three compressed previews for the current document and zoom.
+  const cache = useMemo(
+    () => new Map<number, { blob: Blob; w: number; h: number }>(),
+    [input, width],
+  );
   const [failed, error] = useState("");
   useEffect(() => {
-    let active = true,
-      url = "";
+    const controller = new AbortController(),
+      signal = controller.signal;
+    let url = "";
     error("");
+    async function load() {
+      let preview = cache.get(num);
+      if (!preview) {
+        const { canvas, w, h } = await render(
+          input.view!,
+          num,
+          width,
+          0,
+          0,
+          signal,
+        );
+        signal.throwIfAborted();
+        const blob = await previewBlob(canvas);
+        signal.throwIfAborted();
+        preview = { blob, w, h };
+      }
+      cache.delete(num);
+      if (preview.blob.size <= 4 * 1024 * 1024) cache.set(num, preview);
+      if (cache.size > 3) cache.delete(cache.keys().next().value!);
+      url = URL.createObjectURL(preview.blob);
+      set({ src: url, w: preview.w, h: preview.h, item: input, num });
+    }
     if (num <= input.count)
-      render(input.view!, num, width)
-        .then(async ({ canvas, w, h }) => {
-          const blob = await previewBlob(canvas);
-          if (active) {
-            url = URL.createObjectURL(blob);
-            set({ src: url, item: input, num, w, h });
-          }
-        })
-        .catch((e) => {
-          if (active) error(e.message);
-        });
+      void load().catch((e) => {
+        if (!signal.aborted) error(e.message);
+      });
     return () => {
-      active = false;
+      controller.abort();
       if (url) URL.revokeObjectURL(url);
     };
-  }, [input, num, width]);
+  }, [input, num, width, cache]);
   return {
     page: result?.item === input && result.num === num ? result : undefined,
     failed,

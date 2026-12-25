@@ -12,6 +12,9 @@ The source archives are for developers. Use one of the two downloads above to ru
 
 ## Changes in this release
 
+- Find tools using several keywords, Hindi OCR terms and keyboard navigation. Returning to the library keeps your query.
+- Switch between recent document previews without rendering each page again. Rapid page changes cancel outdated renders.
+- The search header uses a glass effect on supported systems. Motion and transparency follow your accessibility preferences.
 - Rename finished exports, pick a destination and open the saved folder on Windows. Supported desktop browsers offer an optional location picker.
 
 - Added offline Hindi OCR with a searchable Unicode text layer and UTF-8 text export.
