@@ -595,7 +595,8 @@ function Help({ close }: { close: () => void }) {
       </div>
       <p>
         <kbd>Ctrl K</kbd> Search the tool library. <kbd>Esc</kbd> Clear the
-        search. <kbd>Enter</kbd> Open the first result.
+        search. <kbd>Enter</kbd> Open the first result. <kbd>Ctrl S</kbd> Save a
+        finished export.
       </p>
       <p>
         Drop an Office or HTML file to convert it to PDF. Drop one PDF on the

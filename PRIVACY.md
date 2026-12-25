@@ -1,10 +1,10 @@
 # Paperkit privacy guide
 
-Applies to the Windows x64 app and the standalone HTML file for Paperkit 0.6.0 and 0.7.0.
+Applies to the Windows x64 app and the standalone HTML file for Paperkit 0.6.0, 0.7.0 and 0.8.0.
 
 ## Documents and credentials
 
-Paperkit reads the files you choose and processes them on this device. It has no account system, upload service, advertising or usage analytics. It does not intentionally store PDF passwords, signing passwords, signing keys or the text of your documents. The app uses memory for the open document, previews and results.
+Paperkit reads the files you choose and processes them on this device. It has no account system, upload service, advertising or usage analytics. It does not intentionally store PDF passwords, signing passwords, signing keys or the text of your documents. The app uses memory for the open document, previews, OCR corrections and results.
 
 Save to a local folder if you want to avoid automatic cloud syncing. Your downloads, browser history, temporary files, operating system caches, backups and the WebView2 profile can remain on disk. Closing Paperkit is not secure erasure.
 
@@ -16,7 +16,7 @@ The app verifies pack data against a built-in list of checksums. Model files sta
 
 ## Settings and data removal
 
-Favorites, appearance, sort order and explicitly saved batch profiles use local storage. Saved profiles include any watermark text you enter. Avoid putting sensitive information in a reusable profile. Remove saved profiles in Batch workflows and delete unwanted exports from the folder where you saved them.
+Favorites, appearance, the folder prompt preference, sort order and explicitly saved batch profiles use local storage. Saved profiles include any watermark text you enter. Avoid putting sensitive information in a reusable profile. Remove saved profiles in Batch workflows and delete unwanted exports from the folder where you saved them.
 
 Clearing the app's browser storage also removes saved preferences and installed packs. The Windows app keeps its WebView2 profile under `%LOCALAPPDATA%\Paperkit\Browser`. Windows can redirect this folder into private app storage for an MSIX installation. Close Paperkit before managing that profile. Clearing the profile resets the app, including its packs and saved workflows.
 

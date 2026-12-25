@@ -32,7 +32,8 @@ $cert = New-SelfSignedCertificate -Type CodeSigningCert -Subject 'CN=Paperkit Pa
 try {
     Export-Certificate -Cert $cert -FilePath "$dir\test.cer" | Out-Null
     Import-Certificate -FilePath "$dir\test.cer" -CertStoreLocation Cert:\LocalMachine\TrustedPeople | Out-Null
-    foreach ($version in '0.5.0.0','0.6.0.0') {
+    $latest = (Get-Content "$PSScriptRoot\..\package.json" -Raw | ConvertFrom-Json).version + '.0'
+    foreach ($version in '0.6.0.0',$latest) {
         $file = "$dir\$version.msix"
         Copy-Item -LiteralPath "$PSScriptRoot\..\release\store\Paperkit-$version-x64-TEST-ONLY.msix" -Destination $file
         & $sign sign /fd SHA256 /sha1 $cert.Thumbprint $file

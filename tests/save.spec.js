@@ -6,13 +6,11 @@ async function ready(page) {
   doc.addPage([320, 480]).drawText("Local export");
   await page.goto(app);
   await page.locator(".card").getByText("Rotate PDF", { exact: true }).click();
-  await page
-    .locator(".workspace > input")
-    .setInputFiles({
-      name: "paper.pdf",
-      mimeType: "application/pdf",
-      buffer: Buffer.from(await doc.save()),
-    });
+  await page.locator(".workspace > input").setInputFiles({
+    name: "paper.pdf",
+    mimeType: "application/pdf",
+    buffer: Buffer.from(await doc.save()),
+  });
   await page.locator(".controls button.primary").click();
   await expect(page.locator(".done a")).toBeVisible();
 }
@@ -71,4 +69,27 @@ test("Save As supports cancellation and retry without a second download", async 
     ]),
   ).toEqual(["%PDF-", true, "My report.pdf", "My report.pdf"]);
   expect(downloads).toBe(0);
+});
+test("Ctrl+S uses the current name and remembers the folder prompt without storing the filename", async ({
+  page,
+}) => {
+  await page.addInitScript(() => {
+    window.showSaveFilePicker = async ({ suggestedName }) => {
+      window.requested = suggestedName;
+      throw new DOMException("Canceled", "AbortError");
+    };
+  });
+  await ready(page);
+  await page.getByLabel("Choose where to save").check();
+  await page.getByLabel("File name").fill("Private file 174");
+  await page.keyboard.press("Control+s");
+  await expect(page.getByText("Save canceled.")).toBeVisible();
+  expect(await page.evaluate(() => window.requested)).toBe(
+    "Private file 174.pdf",
+  );
+  expect(await page.evaluate(() => JSON.stringify(localStorage))).not.toContain(
+    "Private file 174",
+  );
+  await ready(page);
+  await expect(page.getByLabel("Choose where to save")).toBeChecked();
 });

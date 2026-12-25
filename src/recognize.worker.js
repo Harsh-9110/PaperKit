@@ -1,12 +1,12 @@
 // Appended to the bundled Tesseract runtime inside a dedicated offline worker.
 let engine, api;
 
-function readPage(image) {
+function readPage(image, dpi) {
   engine.FS.writeFile("/input", image);
   try {
     if (api.SetImageFile(1, 0) !== 0)
       throw Error("Could not read this page image.");
-    api.SetSourceResolution(200);
+    api.SetSourceResolution(dpi);
     if (api.Recognize(null) !== 0) throw Error("Text recognition failed.");
     const clean = (value) => value.replaceAll("्\u200d", "्");
     const text = clean(api.GetUTF8Text()),
@@ -63,8 +63,8 @@ async function sharpen(image) {
   }
 }
 
-async function recognizePage({ image, quality }) {
-  const first = readPage(image);
+async function recognizePage({ image, quality, dpi }) {
+  const first = readPage(image, dpi);
   if (
     quality === "original" ||
     (quality === "auto" && first.score >= 85 && !first.weak)
@@ -72,7 +72,7 @@ async function recognizePage({ image, quality }) {
     return first;
   const enhanced = await sharpen(image);
   if (!enhanced) return first;
-  const second = readPage(enhanced);
+  const second = readPage(enhanced, dpi);
   // Penalize passes that get high confidence by missing much of the page.
   const coverage = Math.max(first.count, second.count, 1);
   const rank = (pass) => pass.score + (25 * pass.count) / coverage;
@@ -80,18 +80,18 @@ async function recognizePage({ image, quality }) {
 }
 self.onmessage = async ({ data }) => {
   try {
-    if (data.model) {
+    if (data.models) {
       engine = await TesseractCore();
-      const compressed = Uint8Array.from(atob(data.model), (c) =>
-        c.charCodeAt(0),
-      );
-      const stream = new Blob([compressed])
-        .stream()
-        .pipeThrough(new DecompressionStream("gzip"));
-      engine.FS.writeFile(
-        data.lang + ".traineddata",
-        new Uint8Array(await new Response(stream).arrayBuffer()),
-      );
+      for (const [language, model] of Object.entries(data.models)) {
+        const compressed = Uint8Array.from(atob(model), (c) => c.charCodeAt(0));
+        const stream = new Blob([compressed])
+          .stream()
+          .pipeThrough(new DecompressionStream("gzip"));
+        engine.FS.writeFile(
+          language + ".traineddata",
+          new Uint8Array(await new Response(stream).arrayBuffer()),
+        );
+      }
       api = new engine.TessBaseAPI();
       if (api.Init(".", data.lang, 1) !== 0)
         throw Error("Could not initialize the language model.");

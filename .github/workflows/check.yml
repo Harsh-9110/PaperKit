@@ -61,9 +61,9 @@ jobs:
           if ((Get-FileHash $html).Hash -ne (Get-FileHash ./extracted/Paperkit.html).Hash) { throw "Browser builds differ" }
           $exe = Get-Item -LiteralPath ./extracted/Paperkit.exe
           if ($exe.VersionInfo.ProductVersion -ne "$version+$env:GITHUB_SHA") { throw "Executable build mismatch" }
-          $app = Start-Process -FilePath $exe.FullName -ArgumentList '--self-test' -WindowStyle Hidden -PassThru
+          $app = Start-Process -FilePath $exe.FullName -ArgumentList '--self-test','--test-folder' -WindowStyle Hidden -PassThru
           if (-not $app.WaitForExit(60000)) { throw "Windows self-test timed out" }
-          if ($app.ExitCode -ne 0) { throw "Windows UI or PDF export failed" }
+          if ($app.ExitCode -ne 0) { throw "Windows UI, PDF export or Open folder failed" }
 
   publish:
     if: github.event_name == 'push' && startsWith(github.ref, 'refs/tags/v') && github.repository == 'Harsh-9110/PaperKit'

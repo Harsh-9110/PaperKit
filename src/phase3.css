@@ -59,3 +59,53 @@
 .studio .settings input[type="password"] {
   font-family: system-ui;
 }
+.readBox {
+  pointer-events: none;
+  position: absolute;
+  background: #ffcf3855;
+  outline: 2px solid #7443de;
+  outline-offset: 2px;
+  border-radius: 3px;
+}
+.ocrReview {
+  display: grid;
+  gap: 10px;
+  padding: 16px;
+  font-size: 14px;
+}
+.ocrReview .row {
+  flex-wrap: wrap;
+  gap: 14px;
+}
+.ocrReview .right {
+  margin-left: auto;
+}
+.ocrReview small {
+  color: var(--muted);
+  line-height: 1.6;
+}
+.ocrReview button:disabled {
+  color: var(--muted);
+  opacity: 0.65;
+}
+.reviewFields {
+  display: grid;
+  gap: 12px;
+  grid-template-columns: repeat(auto-fit, minmax(min(190px, 100%), 1fr));
+}
+.reviewFields label {
+  min-width: 0;
+}
+.reviewFields input,
+.reviewFields select {
+  display: block;
+  margin-top: 5px;
+  background: var(--bg);
+  border: 1px solid var(--edge);
+  border-radius: 9px;
+  font: inherit;
+  padding: 10px;
+  color: inherit;
+  width: 100%;
+  min-height: 44px;
+}

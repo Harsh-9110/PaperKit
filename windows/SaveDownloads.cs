@@ -8,6 +8,15 @@ internal sealed partial class MainWindow
 {
     private readonly TaskCompletionSource<bool> testSaved = new(TaskCreationOptions.RunContinuationsAsynchronously);
     private StatusStrip? notice;
+    private string? testedFolder;
+
+    private void NotifySave(string url, bool saved, bool canceled = false)
+    {
+        if (selfTest || browser.IsDisposed) return;
+        var detail = JsonSerializer.Serialize(new { url, saved, canceled });
+        _ = browser.CoreWebView2.ExecuteScriptAsync(
+            $"window.dispatchEvent(new CustomEvent('paperkit-download', {{detail:{detail}}}))");
+    }
 
     private void StartSave(object? sender, CoreWebView2DownloadStartingEventArgs args)
     {
@@ -25,11 +34,12 @@ internal sealed partial class MainWindow
             try
             {
                 var target = selfTest
-                    ? Path.Combine(Path.GetTempPath(), $"Paperkit-{Guid.NewGuid():N}.pdf")
+                    ? Path.Combine(Directory.CreateTempSubdirectory("Paperkit save ").FullName, "Report 01.pdf")
                     : ChooseDestination(Path.GetFileName(args.ResultFilePath));
                 if (target == null)
                 {
                     args.Cancel = true;
+                    NotifySave(op.Uri, false, true);
                     return;
                 }
                 args.ResultFilePath = target;
@@ -44,15 +54,22 @@ internal sealed partial class MainWindow
                     {
                         try
                         {
-                            testSaved.TrySetResult(saved && File.ReadAllBytes(target).AsSpan().StartsWith("%PDF-"u8));
+                            var ok = saved && File.ReadAllBytes(target).AsSpan().StartsWith("%PDF-"u8);
+                            if (ok && Environment.GetCommandLineArgs().Contains("--test-folder"))
+                            {
+                                // Exercise the real button, including a folder name containing spaces.
+                                var button = ShowSavedFile(target);
+                                button.PerformClick();
+                                ok = testedFolder == Path.GetDirectoryName(target);
+                            }
                             if (saved) File.Delete(target);
+                            Directory.Delete(Path.GetDirectoryName(target)!);
+                            testSaved.TrySetResult(ok);
                         }
                         catch (IOException) { testSaved.TrySetResult(false); }
                         return;
                     }
-                    var detail = JsonSerializer.Serialize(new { url = op.Uri, saved });
-                    _ = browser.CoreWebView2.ExecuteScriptAsync(
-                        $"window.dispatchEvent(new CustomEvent('paperkit-download', {{detail:{detail}}}))");
+                    NotifySave(op.Uri, saved);
                     if (saved) ShowSavedFile(target);
                     else MessageBox.Show(this, "Could not save the file. Choose another folder and try again.", Text);
                 }
@@ -61,7 +78,11 @@ internal sealed partial class MainWindow
             {
                 args.Cancel = true;
                 if (selfTest) testSaved.TrySetResult(false);
-                else MessageBox.Show(this, ex.Message, "Save a copy");
+                else
+                {
+                    NotifySave(op.Uri, false);
+                    MessageBox.Show(this, ex.Message, "Save a copy");
+                }
             }
             finally { deferral.Complete(); }
         });
@@ -90,7 +111,7 @@ internal sealed partial class MainWindow
         return null;
     }
 
-    private void ShowSavedFile(string path)
+    private ToolStripButton ShowSavedFile(string path)
     {
         notice?.Dispose();
         var bar = new StatusStrip { SizingGrip = false, Padding = new Padding(12, 8, 12, 8) };
@@ -99,6 +120,19 @@ internal sealed partial class MainWindow
             Spring = true, TextAlign = ContentAlignment.MiddleLeft, ToolTipText = path
         };
         var open = new ToolStripButton("Open folder");
+        var copy = new ToolStripButton("Copy path");
+        copy.Click += (_, _) =>
+        {
+            try
+            {
+                Clipboard.SetText(path);
+                copy.Text = "Copied";
+            }
+            catch (System.Runtime.InteropServices.ExternalException)
+            {
+                MessageBox.Show(this, "Clipboard unavailable. Saved file:\n" + path, Text);
+            }
+        };
         var dismiss = new ToolStripButton("×") { AccessibleName = "Dismiss save notification" };
         dismiss.Click += (_, _) => bar.Dispose();
         open.Click += (_, _) =>
@@ -110,16 +144,19 @@ internal sealed partial class MainWindow
                 var explorer = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.Windows), "explorer.exe");
                 var info = new ProcessStartInfo(explorer) { UseShellExecute = false };
                 info.ArgumentList.Add(folder);
-                Process.Start(info)?.Dispose();
+                if (selfTest) info.WindowStyle = ProcessWindowStyle.Hidden;
+                using var process = Process.Start(info) ?? throw new InvalidOperationException();
+                if (selfTest) testedFolder = info.ArgumentList.Single();
             }
             catch (Exception ex) when (ex is System.ComponentModel.Win32Exception or IOException or InvalidOperationException)
             {
-                MessageBox.Show(this, "Unable to open the saved folder.\n" + path, Text);
+                if (!selfTest) MessageBox.Show(this, "Unable to open the saved folder.\n" + path, Text);
             }
         };
-        bar.Items.AddRange(new ToolStripItem[] { label, open, dismiss });
+        bar.Items.AddRange(new ToolStripItem[] { label, open, copy, dismiss });
         Controls.Add(bar);
         bar.SendToBack();
         notice = bar;
+        return open;
     }
 }

@@ -1,22 +1,24 @@
-# Paperkit 0.7.0
+# Paperkit 0.8.0
 
 Paperkit brings 37 free PDF tools to Windows x64 and desktop browsers. Merge files, sign or redact a document, make a scan searchable, convert Office documents, and produce summaries or editable translations with page references.
 
 ## Choose a download
 
-- **Paperkit-0.7.0-Windows-x64.zip** includes the Windows app, browser version, instructions and notices. Extract the entire ZIP before opening Paperkit.exe. The app requires Microsoft Edge WebView2 Runtime. This build is unsigned. If Windows blocks it, use the browser version.
-- **Paperkit-0.7.0.html** runs directly in a current version of Microsoft Edge or Chrome. Save it locally, then open it in your browser.
-- **SHA256SUMS.txt** lists the checksums of both downloads. In PowerShell, run `Get-FileHash -Algorithm SHA256 .\Paperkit-0.7.0-Windows-x64.zip` and compare the hash with the matching entry.
+- **Paperkit-0.8.0-Windows-x64.zip** includes the Windows app, browser version, instructions and notices. Extract the entire ZIP before opening Paperkit.exe. The app requires Microsoft Edge WebView2 Runtime. This build is unsigned. If Windows blocks it, use the browser version.
+- **Paperkit-0.8.0.html** runs directly in a current version of Microsoft Edge or Chrome. Save it locally, then open it in your browser.
+- **SHA256SUMS.txt** lists the checksums of both downloads. In PowerShell, run `Get-FileHash -Algorithm SHA256 .\Paperkit-0.8.0-Windows-x64.zip` and compare the hash with the matching entry.
 
 The source archives are for developers. Use one of the two downloads above to run Paperkit.
 
 ## Changes in this release
 
+- Read Hindi and English together. Select 300 dpi for small print, review uncertain words beside the scan and correct the search layer before saving. Export PDF and text from the same reading.
+- Scan straightening runs in a worker. Moving the fine rotation slider quickly skips intermediate previews.
+- Ctrl+S saves a finished file. Windows adds Copy path beside Open folder. Supported browsers remember the folder prompt preference.
 - Find tools using several keywords, Hindi OCR terms and keyboard navigation. Returning to the library keeps your query.
 - Switch between recent document previews without rendering each page again. Rapid page changes cancel outdated renders.
 - The search header uses a glass effect on supported systems. Motion and transparency follow your accessibility preferences.
 - Rename finished exports, pick a destination and open the saved folder on Windows. Supported desktop browsers offer an optional location picker.
-
 - Added offline Hindi OCR with a searchable Unicode text layer and UTF-8 text export.
 - Added automatic retries for uncertain scans and manual controls for blurry or clean pages. Check decimal points and small text against the scan.
 - Moved model decompression and image sharpening into a background worker.

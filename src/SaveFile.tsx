@@ -24,7 +24,15 @@ function safeStem(value: string, extension: string) {
 
 export function useSaveOptions(suggestion: string, extension = "") {
   const [edit, rename] = useState<string>();
-  const [choose, ask] = useState(false);
+  const [choose, ask] = useState(() => {
+    try {
+      return (
+        !desktop && !!pick && localStorage.getItem("paperkit.askWhere") === "1"
+      );
+    } catch {
+      return false;
+    }
+  });
   const [message, note] = useState("");
   const pending = useRef<{ url: string; done: () => void } | undefined>(
     undefined,
@@ -32,9 +40,16 @@ export function useSaveOptions(suggestion: string, extension = "") {
   useEffect(() => {
     if (!desktop) return;
     function finish(e: Event) {
-      const { url, saved } = (e as CustomEvent).detail;
+      const { url, saved, canceled } = (e as CustomEvent).detail;
       if (pending.current?.url !== url) return;
       if (saved) pending.current?.done();
+      note(
+        saved
+          ? "Saved on this device."
+          : canceled
+            ? "Save canceled."
+            : "Could not save. Try another folder.",
+      );
       pending.current = undefined;
     }
     window.addEventListener("paperkit-download", finish);
@@ -70,6 +85,14 @@ export function useSaveOptions(suggestion: string, extension = "") {
             checked={choose}
             onChange={(e) => {
               ask(e.target.checked);
+              try {
+                localStorage.setItem(
+                  "paperkit.askWhere",
+                  e.target.checked ? "1" : "0",
+                );
+              } catch {
+                /* The current export still honors the option. */
+              }
               note("");
             }}
           />
@@ -107,9 +130,9 @@ export function useSaveOptions(suggestion: string, extension = "") {
     }
   }
   function downloaded(url: string, done?: () => void) {
-    if (!done) return;
-    if (desktop) pending.current = { url, done };
-    else done();
+    note("");
+    if (desktop) pending.current = { url, done: done ?? (() => {}) };
+    else done?.();
   }
   return {
     controls,
@@ -139,11 +162,34 @@ export function SaveFile({
     result.name.slice(split),
   );
   const [busy, setBusy] = useState(false);
+  const link = useRef<HTMLAnchorElement>(null);
+  useEffect(() => {
+    function shortcut(event: KeyboardEvent) {
+      if (
+        !(event.ctrlKey || event.metaKey) ||
+        event.key.toLowerCase() !== "s" ||
+        event.altKey ||
+        event.shiftKey ||
+        event.isComposing ||
+        event.defaultPrevented ||
+        document.querySelector("dialog[open]") ||
+        link.current?.closest("[inert]")
+      )
+        return;
+      event.preventDefault();
+      if (!event.repeat) link.current?.click();
+    }
+    window.addEventListener("keydown", shortcut);
+    return () => window.removeEventListener("keydown", shortcut);
+  }, []);
   return (
     <>
       {save.controls}
       <a
         className="primary"
+        ref={link}
+        title="Save file (Ctrl+S)"
+        aria-keyshortcuts="Control+S Meta+S"
         href={url || undefined}
         download={save.name}
         aria-disabled={!save.valid || !url || busy}

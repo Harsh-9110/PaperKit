@@ -7,14 +7,23 @@ import {
   WandSparkles,
 } from "lucide-react";
 import { PDFDocument } from "pdf-lib";
-import { fitSheet, Pager, useExport, usePage } from "./desk";
-import { type Input, encode } from "./pdf";
+import {
+  fitSheet,
+  Pager,
+  useExport,
+  usePage,
+  useDirty,
+  canLeave,
+} from "./desk";
+import deskewWorker from "./deskew.worker.js?raw";
+import { type Input, encode, previewBlob } from "./pdf";
 import { type Collection } from "./Workflows";
 import {
   languages,
   recognize,
   type Language,
   type ScanMode,
+  type Reading,
 } from "./recognize";
 import { pdfResult } from "./raster";
 
@@ -26,6 +35,35 @@ export function OcrDesk({ input }: { input: Input }) {
     [quality, setQuality] = useState<ScanMode>("auto"),
     [txt, mode] = useState(false),
     [range, pages] = useState("");
+  const [dpi, resolution] = useState(200);
+  const [readings, remember] = useState<Reading[]>();
+  const [dirty, changed] = useState(false);
+  const [index, choose] = useState(0);
+  const [reviewing, review] = useState(false);
+  const current = readings?.find((p) => p.num === num);
+  const selected = current?.words[index];
+  useDirty(dirty);
+  function reset() {
+    if (dirty && !canLeave()) return false;
+    changed(false);
+    remember(undefined);
+    review(false);
+    out.clear();
+    return true;
+  }
+  function browse(n: number) {
+    go(n);
+    choose(0);
+  }
+  function correct(value: string) {
+    if (!current || !selected || !readings) return;
+    const edits = { ...current.edits };
+    if (value === selected.text) delete edits[selected.row];
+    else edits[selected.row] = value.replace(/[\t\r\n]/g, " ");
+    remember(readings.map((p) => (p === current ? { ...p, edits } : p)));
+    changed(true);
+    out.clear();
+  }
   const out = useExport(),
     abort = useRef<AbortController | null>(null);
   useEffect(() => () => abort.current?.abort(), []);
@@ -34,7 +72,7 @@ export function OcrDesk({ input }: { input: Input }) {
       <section className="panel files canvasPanel">
         <Pager
           num={num}
-          go={go}
+          go={browse}
           total={input.count}
           zoom={zoom}
           scale={scale}
@@ -48,9 +86,137 @@ export function OcrDesk({ input }: { input: Input }) {
                 <div className="preview">
                   <img src={page.src} alt="Scan preview" />
                 </div>
+                {reviewing && selected && (
+                  <span
+                    className="readBox"
+                    aria-hidden="true"
+                    style={{
+                      left: selected.x * 100 + "%",
+                      top: selected.y * 100 + "%",
+                      width: selected.w * 100 + "%",
+                      height: selected.h * 100 + "%",
+                    }}
+                  />
+                )}
               </div>
             ))}
         </div>
+        {readings && (
+          <div className="ocrReview" inert={!!out.busy}>
+            <div className="row">
+              <strong>Text review</strong>
+              <button
+                className="link right"
+                aria-expanded={reviewing}
+                onClick={() => review(!reviewing)}
+              >
+                {reviewing ? "Hide review" : "Review words"}
+              </button>
+            </div>
+            {!current ? (
+              <button className="link" onClick={() => browse(readings[0].num)}>
+                Go to first recognized page
+              </button>
+            ) : (
+              <>
+                <small>
+                  Page {num} · {current.words.length} words ·{" "}
+                  {
+                    current.words.filter(
+                      (w) =>
+                        w.confidence < 80 && current.edits[w.row] === undefined,
+                    ).length
+                  }{" "}
+                  uncertain · {Object.keys(current.edits).length} edited
+                </small>
+                {reviewing && selected && (
+                  <>
+                    <div className="reviewFields">
+                      <label>
+                        Recognized word
+                        <select
+                          value={index}
+                          onChange={(e) => choose(Number(e.target.value))}
+                        >
+                          {current.words.map((w, i) => (
+                            <option key={w.row} value={i}>
+                              {i + 1}. {w.text}{" "}
+                              {w.confidence < 80 ? " · check" : ""}
+                            </option>
+                          ))}
+                        </select>
+                      </label>
+                      <label>
+                        Correction
+                        <input
+                          maxLength={120}
+                          value={current.edits[selected.row] ?? selected.text}
+                          onChange={(e) => correct(e.target.value)}
+                        />
+                      </label>
+                    </div>
+                    <div className="row">
+                      <button
+                        className="link"
+                        disabled={!index}
+                        onClick={() => choose(index - 1)}
+                      >
+                        Previous
+                      </button>
+                      <button
+                        className="link"
+                        disabled={index + 1 >= current.words.length}
+                        onClick={() => choose(index + 1)}
+                      >
+                        Next word
+                      </button>
+                      <button
+                        className="link"
+                        disabled={
+                          !current.words.some(
+                            (w) =>
+                              w.confidence < 80 &&
+                              current.edits[w.row] === undefined,
+                          )
+                        }
+                        onClick={() => {
+                          for (
+                            let step = 1;
+                            step <= current.words.length;
+                            step++
+                          ) {
+                            const i = (index + step) % current.words.length;
+                            const w = current.words[i];
+                            if (
+                              w.confidence < 80 &&
+                              current.edits[w.row] === undefined
+                            ) {
+                              choose(i);
+                              break;
+                            }
+                          }
+                        }}
+                      >
+                        Next uncertain
+                      </button>
+                      <button
+                        className="link right"
+                        disabled={current.edits[selected.row] === undefined}
+                        onClick={() => correct(selected.text)}
+                      >
+                        Restore word
+                      </button>
+                    </div>
+                    <small>
+                      Edits update the exported text and search layer. The scan
+                      stays unchanged. Choose Prepare export after editing.
+                    </small>
+                  </>
+                )}
+              </>
+            )}
+          </div>
+        )}
       </section>
       <section className="panel controls">
         <div className="settings" inert={!!out.busy}>
@@ -60,8 +226,7 @@ export function OcrDesk({ input }: { input: Input }) {
             <select
               value={lang}
               onChange={(e) => {
-                set(e.target.value as Language);
-                out.clear();
+                if (reset()) set(e.target.value as Language);
               }}
             >
               {Object.entries(languages).map(([id, name]) => (
@@ -89,8 +254,7 @@ export function OcrDesk({ input }: { input: Input }) {
             <select
               value={quality}
               onChange={(e) => {
-                setQuality(e.target.value as ScanMode);
-                out.clear();
+                if (reset()) setQuality(e.target.value as ScanMode);
               }}
             >
               <option value="auto">Auto · retry unclear pages</option>
@@ -99,13 +263,24 @@ export function OcrDesk({ input }: { input: Input }) {
             </select>
           </label>
           <label>
+            Resolution
+            <select
+              value={dpi}
+              onChange={(e) => {
+                if (reset()) resolution(Number(e.target.value));
+              }}
+            >
+              <option value={200}>Standard · 200 dpi</option>
+              <option value={300}>Small print · 300 dpi (slower)</option>
+            </select>
+          </label>
+          <label>
             Pages to export
             <input
               value={range}
               placeholder="All pages"
               onChange={(e) => {
-                pages(e.target.value);
-                out.clear();
+                if (reset()) pages(e.target.value);
               }}
             />
           </label>
@@ -122,18 +297,35 @@ export function OcrDesk({ input }: { input: Input }) {
             </p>
           )}
         </div>
-        {out.action("Recognize text", () => {
-          abort.current = new AbortController();
-          return recognize(
-            input,
-            lang,
-            range,
-            txt,
-            quality,
-            abort.current.signal,
-            out.report,
-          );
-        })}
+        {out.action(
+          readings ? "Prepare export" : "Recognize text",
+          async () => {
+            abort.current = new AbortController();
+            try {
+              return await recognize(
+                input,
+                lang,
+                range,
+                txt,
+                quality,
+                dpi,
+                abort.current.signal,
+                out.report,
+                readings,
+                (pages) => {
+                  remember(pages);
+                  browse(pages[0].num);
+                },
+              );
+            } catch (error) {
+              if (abort.current.signal.aborted)
+                throw Error("Recognition canceled.");
+              throw error;
+            }
+          },
+          false,
+          () => changed(false),
+        )}
         {out.busy && (
           <button className="link" onClick={() => abort.current?.abort()}>
             Cancel recognition
@@ -170,43 +362,55 @@ async function drawScan(input: Input, s: Adjust, limit: number) {
   return c;
 }
 // Maximize the contrast between horizontal rows of ink and whitespace.
-async function deskew(input: Input, turn: number) {
+async function deskew(input: Input, turn: number, signal: AbortSignal) {
   const c = await drawScan(input, { ...defaults, turn }, 950);
   const { width: w, height: h } = c;
   const pixels = c.getContext("2d")!.getImageData(0, 0, w, h).data;
-  const samples: number[] = [];
-  for (let y = Math.floor(h * 0.05); y < h * 0.95; y++)
-    for (let x = Math.floor(w * 0.05); x < w * 0.95; x++) {
-      const i = (y * w + x) * 4;
-      if (pixels[i] + pixels[i + 1] + pixels[i + 2] < 435) samples.push(x, y);
-    }
-  if (samples.length < 250 || samples.length > w * h * 0.8)
-    throw Error("No clear text lines found. Adjust the angle manually.");
-  let best = 0,
-    max = -1;
-  const hist = new Uint32Array(h + 2 * w + 3);
-  for (let a = -80; a <= 80; a++) {
-    const slope = Math.tan((a * Math.PI) / 1800);
-    hist.fill(0);
-    for (let i = 0; i < samples.length; i += 2)
-      hist[w + Math.round(samples[i + 1] + samples[i] * slope)]++;
-    let score = 0;
-    for (const count of hist) score += count * count;
-    if (score > max) {
-      max = score;
-      best = a / 10;
-    }
+  c.width = 0;
+  signal.throwIfAborted();
+  const url = URL.createObjectURL(
+    new Blob([deskewWorker], { type: "text/javascript" }),
+  );
+  let worker: Worker | undefined;
+  try {
+    const job = (worker = new Worker(url));
+    return await new Promise<number>((resolve, reject) => {
+      signal.addEventListener("abort", () => reject(signal.reason), {
+        once: true,
+      });
+      job.onmessage = ({ data }) =>
+        data.error ? reject(Error(data.error)) : resolve(data.angle);
+      job.onerror = () =>
+        reject(Error("Unable to straighten. Adjust the angle manually."));
+      job.postMessage({ pixels, w, h }, [pixels.buffer]);
+    });
+  } finally {
+    worker?.terminate();
+    URL.revokeObjectURL(url);
   }
-  return best;
 }
 export function ScanDesk({ files, add, remove }: Collection) {
   const [num, go] = useState(1),
     [zoom, scale] = useState(100);
   const [settings, save] = useState(new Map<Input, Adjust>()),
-    [preview, show] = useState<{ src: string; w: number; h: number }>();
+    [image, show] = useState<{
+      item: Input;
+      src: string;
+      w: number;
+      h: number;
+    }>();
+  const job = useRef<AbortController | null>(null);
+  useEffect(() => () => job.current?.abort(), []);
+  useEffect(
+    () => () => {
+      if (image) URL.revokeObjectURL(image.src);
+    },
+    [image],
+  );
   const current = Math.min(files.length, num),
     item = files[current - 1],
-    s = settings.get(item) || defaults;
+    s = settings.get(item) || defaults,
+    preview = image?.item === item ? image : undefined;
   const out = useExport();
   function change(p: Partial<Adjust>) {
     save(new Map(settings).set(item, { ...s, ...p }));
@@ -217,22 +421,31 @@ export function ScanDesk({ files, add, remove }: Collection) {
   }, [files]);
   useEffect(() => {
     let live = true;
-    show(undefined);
-    drawScan(item, s, 1150)
-      .then((c) => {
-        if (live) show({ src: c.toDataURL(), w: c.width, h: c.height });
-      })
-      .catch(() => {
-        if (live) out.warn("Unable to preview this image.");
-      });
+    // Coalesce fast slider movements. Keep the previous image until its replacement is ready.
+    const timer = setTimeout(async () => {
+      try {
+        const canvas = await drawScan(item, s, 1150);
+        const w = canvas.width,
+          h = canvas.height;
+        const blob = await previewBlob(canvas);
+        if (live) show({ item, src: URL.createObjectURL(blob), w, h });
+      } catch {
+        if (live) {
+          show(undefined);
+          out.warn("Unable to preview this image.");
+        }
+      }
+    }, 65);
     return () => {
+      clearTimeout(timer);
       live = false;
     };
   }, [item, s]);
   async function auto() {
     out.report("Finding text lines…");
     try {
-      change({ angle: await deskew(item, s.turn) });
+      job.current = new AbortController();
+      change({ angle: await deskew(item, s.turn, job.current.signal) });
     } catch (e) {
       out.warn((e as Error).message);
     } finally {

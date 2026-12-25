@@ -12,6 +12,10 @@ All shipped tools stay free. Each phase should work locally with representative 
 | 6 · GitHub release (implemented) | Keep the Paperkit name and current source rights. Review dependencies, privacy notes, accessibility, memory use and release assets. Promote the verified preview to a tagged GitHub release. | Rebuild from a clean checkout, test exported files and verify downloads on a clean machine. |
 | 7 · Microsoft Store (Store package built) | Confirm publisher and app identity, package the tested Windows build, prepare screenshots, privacy page, support contact, store description and a free listing. | Validate install, update, uninstall, file saving and offline behavior with the signed package. Submit through the publisher account after release approval. |
 
+### 0.8.0 verification
+
+The offline suite covers a mixed Hindi and English scan, Unicode text extraction, corrections reused in PDF and TXT, blurry pages, scan straightening and keyboard saving. The clean Windows check saves a rotated document, triggers Open folder and checks the directory passed to Explorer. Verify the visible Explorer window and Save As dialog interactively before distribution.
+
 ### Phase 7 verification
 
 The [Store guide](store/README.md) covers packaging the pinned 0.6.0 release, assigning the publisher identity, testing the signed app and submitting the [free listing](store/LISTING.md). The MSIX was packed, unpacked and checked against the source files. Edge saved and reopened a rotated PDF offline. The [signed development MSIX check](https://github.com/Harsh-9110/PaperKit/actions/runs/50577742633) passed installation, launch, PDF rotation, upgrade and removal on a fresh Windows runner. The PaperKit Store package matches the locally supplied identity. Partner Center validation, interactive Windows file checks, certification and Store distribution are still pending.

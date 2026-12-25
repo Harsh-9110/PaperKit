@@ -1,6 +1,6 @@
 # Paperkit
 
-A free, local PDF toolkit for Windows x64 and current desktop versions of Edge and Chrome. Paperkit 0.7.0 includes 37 tools. There are no accounts, paid features or usage quotas.
+A free, local PDF toolkit for Windows x64 and current desktop versions of Edge and Chrome. Paperkit 0.8.0 includes 37 tools. There are no accounts, paid features or usage quotas.
 
 [Download for Windows](https://github.com/Harsh-9110/PaperKit/releases/download/v0.6.0/Paperkit-0.6.0-Windows-x64.zip) · [Standalone HTML](https://github.com/Harsh-9110/PaperKit/releases/download/v0.6.0/Paperkit-0.6.0.html) · [Checksums](https://github.com/Harsh-9110/PaperKit/releases/download/v0.6.0/SHA256SUMS.txt) · [Release notes](RELEASE.md) · [Privacy](PRIVACY.md)
 
@@ -8,17 +8,17 @@ A free, local PDF toolkit for Windows x64 and current desktop versions of Edge a
 
 ### Get Paperkit
 
-The 0.7.0 source adds offline Hindi OCR, scan enhancement, export naming and folder selection. Press Ctrl+K to search by tool name or keywords such as `hindi ocr` or `reduce size`. Press Enter to open the top result, or use the arrow keys to browse matches. To try it, use the latest successful [Windows build](https://github.com/Harsh-9110/PaperKit/actions/workflows/check.yml) and download Paperkit-downloads, or build from source. The links above still point to the published 0.6.0 release.
+The 0.8.0 source adds mixed Hindi and English OCR, word corrections, scan enhancement, export naming and folder selection. Press Ctrl+K to search by tool name or keywords such as `hindi ocr` or `reduce size`. Press Enter to open the top result, or use the arrow keys to browse matches. To try it, use the latest successful [Windows build](https://github.com/Harsh-9110/PaperKit/actions/workflows/check.yml) and download Paperkit-downloads, or build from source. The links above still point to the published 0.6.0 release.
 
 Choose a download from the [0.6.0 release](https://github.com/Harsh-9110/PaperKit/releases/tag/v0.6.0). Extract the Windows ZIP before opening **Paperkit.exe**. The Windows build requires the WebView2 Runtime and is unsigned. If Windows blocks it, use the standalone HTML. The [Microsoft Store package and listing](store/README.md) are in testing. Store publication is pending.
 
-## Saving in 0.7.0
+## Saving in 0.8.0
 
-Edit **File name** after processing. Windows opens **Save As** for every export and shows **Open folder** after a successful save. In supported browsers, check **Choose where to save** to open a file picker. Leave it unchecked to use your browser’s download settings.
+Edit **File name** after processing. Windows opens **Save As** for every export and shows **Open folder** and **Copy path** after a successful save. Ctrl+S saves a finished export when the Save file button is available. In supported browsers, check **Choose where to save** to open a file picker. This preference stays on your device. Leave it unchecked to use your browser’s download settings.
 
 ## Try it
 
-Open **Paperkit-0.6.0.html** (or **Paperkit.html** inside the ZIP) in a current version of Edge or Chrome. The file includes the app, fonts, conversion engines, PDF worker, OCR engine and three OCR language packs. Translation and semantic summaries use optional one-time downloads. All document processing works offline.
+Open **Paperkit-0.6.0.html** (or **Paperkit.html** inside the ZIP) in a current version of Edge or Chrome. The file includes the app, fonts, conversion engines, PDF worker, OCR engine and three OCR language packs in 0.6.0. The 0.8.0 build adds a fourth pack for Hindi. Translation and semantic summaries use optional one-time downloads. All document processing works offline.
 
 1. Drop a PDF on the home screen and choose a tool. Drop multiple PDFs to merge them or JPG and PNG files to make a PDF. Drop an Office document or an HTML file to preview it as a PDF.
 2. Check the file order, pages or settings. For ranges, enter values such as `1, 3-5`.
@@ -83,7 +83,8 @@ Use **Pages to export** to select a range in any of the new PDF export tools. Le
 ![Marking areas for removal on a sample invoice](docs/redact.png)
 
 - **Scan to PDF** — Import JPG or PNG photos and scans. Rotate a page, estimate the skew from horizontal text lines, adjust the angle by hand or apply a grayscale or high-contrast filter. The tool imports files and does not control scanner hardware.
-- **OCR PDF** — Choose Hindi (हिन्दी), English, French or Spanish in 0.7.0. All four [Tesseract](https://github.com/naptha/tesseract.js-core) models are bundled. Export UTF-8 text or a searchable copy with a Unicode text layer over each page image. Auto retries low-confidence pages with local sharpening. Use Blurry or faded to always compare two passes, or Clear for a single pass. Pages over 12 megapixels at 200 dpi use the original pass to limit memory. Check numbers, decimal points and names, especially on faint or handwritten pages.
+- **OCR PDF** — Choose Hindi (हिन्दी), English, French, Spanish or Hindi + English in 0.8.0. All four [Tesseract](https://github.com/naptha/tesseract.js-core) models are bundled. Export UTF-8 text or a searchable copy with a Unicode text layer over each page image. Auto retries low-confidence pages with local sharpening. Use Blurry or faded to always compare two passes, or Clear for a single pass. Standard resolution uses 200 dpi. Try 300 dpi for fine print on a high-resolution scan. Pages over 12 megapixels use the original pass to limit memory. Check numbers, decimal points and names, especially on faint or handwritten pages.
+- **Review words** — Select a word below the preview or use Next uncertain. Correct the highlighted word and choose Prepare export. Corrections change the searchable layer and plain text only. They cannot redact or alter the original page image. Switch between PDF and TXT without repeating recognition. Changing language, resolution, page range or scan quality starts a fresh reading.
 - **Repair PDF** — Rebuild the PDF index, reopen the result and check page rendering. If this fails, image recovery can preserve the appearance of renderable pages. Missing source data cannot be reconstructed.
 - **Protect PDF** — Create an AES-256 encrypted copy with a new password. Store that password separately. Paperkit cannot recover a lost password.
 - **Unlock PDF** — Supply the current password to export an unprotected copy. Restricted files may require the owner password. Handle the exported copy accordingly.

@@ -142,30 +142,37 @@ test("recognition on image-only pages in three offline languages", async ({
     expect(txt.toString()).toMatch(word);
   }
 });
-async function hindiScan(page) {
+async function hindiScan(page, mixed = false) {
   const font = (
     await readFile(
       "node_modules/@fontsource/noto-sans-devanagari/files/noto-sans-devanagari-devanagari-400-normal.woff2",
     )
   ).toString("base64");
-  const data = await page.evaluate(async (font) => {
-    const c = document.createElement("canvas");
-    c.width = 1250;
-    c.height = 650;
-    const ctx = c.getContext("2d");
-    ctx.fillStyle = "white";
-    ctx.fillRect(0, 0, c.width, c.height);
-    ctx.fillStyle = "black";
-    const face = new FontFace(
-      "HindiTest",
-      "url(data:font/woff2;base64," + font + ")",
-    );
-    document.fonts.add(await face.load());
-    ctx.font = "58px HindiTest";
-    ctx.fillText("भारत की राजधानी नई दिल्ली है", 85, 180);
-    ctx.fillText("हिन्दी भाषा", 85, 290);
-    return c.toDataURL();
-  }, font);
+  const data = await page.evaluate(
+    async ({ font, mixed }) => {
+      const c = document.createElement("canvas");
+      c.width = 1250;
+      c.height = 650;
+      const ctx = c.getContext("2d");
+      ctx.fillStyle = "white";
+      ctx.fillRect(0, 0, c.width, c.height);
+      ctx.fillStyle = "black";
+      const face = new FontFace(
+        "HindiTest",
+        "url(data:font/woff2;base64," + font + ")",
+      );
+      document.fonts.add(await face.load());
+      ctx.font = "58px HindiTest";
+      ctx.fillText("भारत की राजधानी नई दिल्ली है", 85, 180);
+      ctx.fillText("हिन्दी भाषा", 85, 290);
+      if (mixed) {
+        ctx.font = "bold 56px Arial";
+        ctx.fillText("INVOICE NUMBER 8243", 85, 420);
+      }
+      return c.toDataURL();
+    },
+    { font, mixed },
+  );
   return printedScan(data);
 }
 async function printedScan(data) {
@@ -403,4 +410,48 @@ test("recovery as page images and rejection of invalid input", async ({
   expect(
     doc.getPage(0).node.Resources().get(PDFName.of("XObject")).keys(),
   ).toHaveLength(1);
+});
+test("review mixed Hindi and English once and reuse corrections in both exports", async ({
+  page,
+}, info) => {
+  test.setTimeout(90000);
+  await start(page, "OCR PDF", await hindiScan(page, true));
+  await page.getByLabel("Document language").selectOption("hin+eng");
+  await page.getByLabel("Resolution").selectOption("300");
+  await page.getByLabel("Output").selectOption("text");
+  const raw = (await download(page, info)).toString();
+  expect(raw).toContain("भारत");
+  expect(raw).toContain("8243");
+  await page.getByRole("button", { name: "Review words" }).click();
+  const select = page.getByLabel("Recognized word");
+  await select.selectOption({
+    index: (await select.locator("option").allTextContents()).findIndex((w) =>
+      w.includes("8243"),
+    ),
+  });
+  await expect(page.locator(".readBox")).toBeVisible();
+  const correction = page.getByLabel("Correction", { exact: true });
+  await correction.fill("82.43");
+  await expect(page.locator(".done a")).toHaveCount(0);
+  await page.getByRole("button", { name: "Restore word" }).click();
+  await expect(correction).toHaveValue("8243");
+  await correction.fill("82.43");
+  await page.evaluate(() => {
+    const worker = window.Worker;
+    window.Worker = class extends worker {
+      constructor(...args) {
+        if (String(args[0]).startsWith("blob:"))
+          throw Error("Unexpected second OCR worker");
+        super(...args);
+      }
+    };
+  });
+  expect((await download(page, info)).toString()).toContain("82.43");
+  await page.getByLabel("Output").selectOption("pdf");
+  const copy = await download(page, info);
+  await page.reload();
+  await start(page, "PDF to text", pdf(copy));
+  const text = (await download(page, info)).toString();
+  expect(text).toContain("82.43");
+  expect(text).toContain("भारत");
 });

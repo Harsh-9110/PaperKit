@@ -12,7 +12,11 @@ Run PowerShell from the repository root with the Windows SDK installed. To use u
 
 The script checks the release hash and executable version, validates the images, indexes icon scales and packs the executable, privacy guide and notices. It unpacks the MSIX and compares every file to the input. Outputs and intermediate files are under `release/store`. Use a fresh build directory for each review.
 
-The [first successful deployment check](https://github.com/Harsh-9110/PaperKit/actions/runs/50577742633) verified activation, PDF rotation, upgrade and removal under the isolated test identity. The Store packaging action uses disposable GitHub-hosted Windows runners. It builds an older package version with the same executable to exercise an MSIX update. It signs both test copies with a temporary certificate, checks their signatures and tests installation, activation, PDF rotation, upgrade and removal. No signing key or signed development package is published.
+### Current development package
+
+The default build retains the pinned 0.6.0 download. For the current checkout, start from a clean commit, run `npm ci`, `npm run windows`, and `node windows/package.mjs`. Then run `./store/build.ps1 -LocalBuild` for a test package. Add `-IdentityFile ./store/identity.local.json` only for a private Store package. The script checks the executable version against the commit and compares the packaged files with local build outputs. It uses the project version with a fourth component of zero. This does not sign, upload or submit the package.
+
+The [first successful deployment check](https://github.com/Harsh-9110/PaperKit/actions/runs/50577742633) verified activation, PDF rotation, upgrade and removal under the isolated test identity. The Store packaging action uses disposable GitHub-hosted Windows runners. It upgrades from the published 0.6.0 executable to the current checkout. It signs both test copies with a temporary certificate, checks their signatures and tests installation, activation, PDF rotation, upgrade and removal. No signing key or signed development package is published.
 
 Run `npm ci` and then `node store/capture.mjs <path-to-released-Paperkit.html>` with Edge installed to regenerate the four [screenshots](screenshots) and icons. This uses only synthetic documents. It also saves a rotated PDF with browser networking disabled and reopens it to check both pages.
 
