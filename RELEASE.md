@@ -12,6 +12,8 @@ The source archives are for developers. Use one of the two downloads above to ru
 
 ## Changes in this release
 
+- Rename finished exports, pick a destination and open the saved folder on Windows. Supported desktop browsers offer an optional location picker.
+
 - Added offline Hindi OCR with a searchable Unicode text layer and UTF-8 text export.
 - Added automatic retries for uncertain scans and manual controls for blurry or clean pages. Check decimal points and small text against the scan.
 - Moved model decompression and image sharpening into a background worker.

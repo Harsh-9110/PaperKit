@@ -1,5 +1,6 @@
+import { SaveFile } from "./SaveFile";
 import { useState, useEffect } from "react";
-import { Download, LoaderCircle, FileWarning, ShieldCheck } from "lucide-react";
+import { LoaderCircle, FileWarning, ShieldCheck } from "lucide-react";
 import { format, type ImportId, type Tool } from "./catalog";
 import { type Input, type Result, open, dispose } from "./pdf";
 import { usePage, useExport, Pager, fitSheet } from "./desk";
@@ -128,10 +129,12 @@ export function OfficeImport({ input, id }: { input: Input; id: ImportId }) {
             ))}
           </details>
         )}
-        <a download={data.result.name} className="primary" href={data.url}>
-          <Download size={17} />
-          Save PDF · {format(data.result.blob.size)}
-        </a>
+        <SaveFile
+          key={data.url}
+          result={data.result}
+          url={data.url}
+          label={"Save PDF · " + format(data.result.blob.size)}
+        />
         <small className="row">
           <ShieldCheck size={16} />
           Converted on your device

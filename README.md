@@ -12,6 +12,10 @@ The 0.7.0 source adds offline Hindi OCR and a scan quality selector. To try it, 
 
 Choose a download from the [0.6.0 release](https://github.com/Harsh-9110/PaperKit/releases/tag/v0.6.0). Extract the Windows ZIP before opening **Paperkit.exe**. The Windows build requires the WebView2 Runtime and is unsigned. If Windows blocks it, use the standalone HTML. The [Microsoft Store package and listing](store/README.md) are in testing. Store publication is pending.
 
+## Saving in 0.7.0
+
+Edit **File name** after processing. Windows opens **Save As** for every export and shows **Open folder** after a successful save. In supported browsers, check **Choose where to save** to open a file picker. Leave it unchecked to use your browser’s download settings.
+
 ## Try it
 
 Open **Paperkit-0.6.0.html** (or **Paperkit.html** inside the ZIP) in a current version of Edge or Chrome. The file includes the app, fonts, conversion engines, PDF worker, OCR engine and three OCR language packs. Translation and semantic summaries use optional one-time downloads. All document processing works offline.

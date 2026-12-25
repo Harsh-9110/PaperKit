@@ -1,3 +1,4 @@
+import { useSaveOptions } from "./SaveFile";
 import { canLeave, useDirty } from "./desk";
 import { useEffect, useRef, useState } from "react";
 import {
@@ -151,9 +152,15 @@ export function LanguageDesk({
     if (panel && panel.getBoundingClientRect().top < 0)
       panel.scrollIntoView({ block: "start", behavior: "smooth" });
   }
+  const save = useSaveOptions(
+    input.file.name.slice(0, -4) + "-" + (summary ? "summary" : mode),
+  );
   function download(ext: string) {
-    if (!output) return;
+    if (!output || !save.valid) return;
     void job(async (signal, report) => {
+      const filename = save.name + "." + ext;
+      const handle = await save.destination(filename);
+      if (handle === null) return;
       report("Preparing " + ext.toUpperCase() + "…");
       const header = title + " · " + label;
       const paragraphs = [
@@ -162,8 +169,7 @@ export function LanguageDesk({
       ];
       if (output.missing.length)
         paragraphs.push("No text on pages " + output.missing.join(", "));
-      const name =
-        input.file.name.slice(0, -4) + "-" + (summary ? "summary" : mode);
+      const name = save.name;
       let blob: Blob;
       if (ext === "txt")
         blob = new Blob([paragraphs.join("\n\n")], {
@@ -187,11 +193,15 @@ export function LanguageDesk({
             : doc;
       }
       signal.throwIfAborted();
+      if (handle) {
+        if (await save.write(handle, blob)) changed(false);
+        return;
+      }
       const link = document.createElement("a");
-      link.download = name + "." + ext;
+      link.download = filename;
       link.href = URL.createObjectURL(blob);
+      save.downloaded(link.href, () => changed(false));
       link.click();
-      changed(false);
       setTimeout(() => URL.revokeObjectURL(link.href), 30000);
     });
   }
@@ -267,7 +277,8 @@ export function LanguageDesk({
                 include scans.
               </p>
             )}
-            <div className="exports" inert={!!busy}>
+            {save.controls}
+            <div className="exports" inert={!!busy || !save.valid}>
               <button className="primary" onClick={() => download("pdf")}>
                 <Download size={16} />
                 Save PDF

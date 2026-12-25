@@ -1,3 +1,4 @@
+import { SaveFile } from "./SaveFile";
 import { useEffect, useState } from "react";
 import {
   ChevronLeft,
@@ -157,15 +158,7 @@ export function useExport() {
           <div className="done" role="status">
             <b>Ready to save · {format(result.blob.size)}</b>
             {result.notice && <p>{result.notice}</p>}
-            <a
-              className="primary"
-              download={result.name}
-              href={url}
-              onClick={onSave}
-            >
-              <Download size={17} />
-              Save file
-            </a>
+            <SaveFile result={result} url={url} onSave={onSave} />
             <button className="link" onClick={clear}>
               Keep editing
             </button>

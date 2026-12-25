@@ -4,7 +4,7 @@ using System.Reflection;
 
 namespace Paperkit;
 
-internal sealed class MainWindow : Form
+internal sealed partial class MainWindow : Form
 {
     private const string Home = "https://paperkit.invalid/";
     private readonly WebView2 browser = new() { Dock = DockStyle.Fill };
@@ -41,6 +41,7 @@ internal sealed class MainWindow : Form
             web.Settings.AreDefaultContextMenusEnabled = false;
             web.Settings.AreHostObjectsAllowed = false;
             web.Settings.IsWebMessageEnabled = false;
+            web.DownloadStarting += StartSave;
             web.NavigationStarting += (_, e) => e.Cancel = e.Uri != Home && !e.Uri.StartsWith("blob:" + Home);
             web.NewWindowRequested += (_, e) => e.Handled = true;
             web.PermissionRequested += (_, e) => e.State = CoreWebView2PermissionState.Deny;
@@ -89,7 +90,7 @@ internal sealed class MainWindow : Form
     }
 
     // Exercise the packaged resources, PDF worker and export in the actual Windows host.
-    private static async Task<bool> VerifyAsync(CoreWebView2 web)
+    private async Task<bool> VerifyAsync(CoreWebView2 web)
     {
         var started = await web.ExecuteScriptAsync("""
             (() => {
@@ -127,7 +128,11 @@ internal sealed class MainWindow : Form
                   return 0;
                 })()
                 """);
-            if (state == "1") return true;
+            if (state == "1")
+            {
+                await web.ExecuteScriptAsync("document.querySelector('.done a').click()");
+                return await testSaved.Task.WaitAsync(TimeSpan.FromSeconds(20));
+            }
             if (state == "-1") return false;
         }
         return false;

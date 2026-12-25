@@ -1,3 +1,4 @@
+import { SaveFile } from "./SaveFile";
 import { LanguageDesk } from "./LanguageDesk";
 import { importTypes, importer, isImport, isExport } from "./catalog";
 import { OfficeImport, PdfExport } from "./ConversionPanel";
@@ -20,7 +21,6 @@ import {
   RotateCw,
   Upload,
   Plus,
-  Download,
   CheckCircle2,
   LoaderCircle,
   ShieldCheck,
@@ -679,15 +679,11 @@ export function Workspace({
               <div className="done" role="status">
                 <CheckCircle2 size={40} />
                 <h2>Ready to save</h2>
-                <b>{result.name}</b>
                 <p>
                   {format(result.blob.size)}{" "}
                   {result.notice && " · " + result.notice}
                 </p>
-                <a className="primary" href={url} download={result.name}>
-                  <Download size={18} />
-                  Save file
-                </a>
+                <SaveFile result={result} url={url} />
                 <button className="secondary" onClick={() => ready(undefined)}>
                   Adjust settings
                 </button>

@@ -1,0 +1,56 @@
+.saveOptions {
+  display: grid;
+  gap: 10px;
+  text-align: left;
+  width: 100%;
+  min-width: 0;
+  font-size: 13px;
+  font-weight: 550;
+}
+.saveName {
+  display: flex;
+  align-items: center;
+  margin-top: 6px;
+  background: var(--bg);
+  border: 1px solid var(--edge);
+  border-radius: 9px;
+  overflow: hidden;
+}
+.saveName:focus-within {
+  outline: 2px solid var(--purple);
+}
+.saveOptions .saveName input {
+  flex: 1;
+  min-width: 0;
+  width: 0;
+  padding: 10px;
+  font-weight: 400;
+  background: transparent;
+  border: none;
+  outline: none;
+}
+.saveName span {
+  padding: 10px;
+  background: var(--soft);
+  color: var(--muted);
+}
+.saveOptions .chooseFolder {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-weight: 450;
+  cursor: pointer;
+}
+.chooseFolder input {
+  margin: 0;
+  width: 16px;
+  height: 16px;
+}
+.saveOptions small {
+  color: var(--muted);
+  overflow-wrap: anywhere;
+}
+.controls a[aria-disabled="true"] {
+  opacity: 0.55;
+  cursor: default;
+}
