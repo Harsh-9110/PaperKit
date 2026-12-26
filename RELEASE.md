@@ -1,16 +1,23 @@
-# Paperkit 0.8.0
+# Paperkit 0.9.0
 
 Paperkit brings 37 free PDF tools to Windows x64 and desktop browsers. Merge files, sign or redact a document, make a scan searchable, convert Office documents, and produce summaries or editable translations with page references.
 
 ## Choose a download
 
-- **Paperkit-0.8.0-Windows-x64.zip** includes the Windows app, browser version, instructions and notices. Extract the entire ZIP before opening Paperkit.exe. The app requires Microsoft Edge WebView2 Runtime. This build is unsigned. If Windows blocks it, use the browser version.
-- **Paperkit-0.8.0.html** runs directly in a current version of Microsoft Edge or Chrome. Save it locally, then open it in your browser.
-- **SHA256SUMS.txt** lists the checksums of both downloads. In PowerShell, run `Get-FileHash -Algorithm SHA256 .\Paperkit-0.8.0-Windows-x64.zip` and compare the hash with the matching entry.
+- **Paperkit-0.9.0-Windows-x64.zip** includes the Windows app, browser version, instructions and notices. Extract the entire ZIP before opening Paperkit.exe. The app requires Microsoft Edge WebView2 Runtime. This build is unsigned. If Windows blocks it, use the browser version.
+- **Paperkit-0.9.0.html** runs directly in a current version of Microsoft Edge or Chrome. Save it locally, then open it in your browser.
+- **SHA256SUMS.txt** lists the checksums of both downloads. In PowerShell, run `Get-FileHash -Algorithm SHA256 .\Paperkit-0.9.0-Windows-x64.zip` and compare the hash with the matching entry.
 
 The source archives are for developers. Use one of the two downloads above to run Paperkit.
 
 ## Changes in this release
+
+- Use Home and the + button to work on several documents in separate tabs. Close a tab to release its document.
+- The Daylight library uses compact cards. Edit PDF and OCR PDF add a Studio page navigator on larger screens.
+- Choose Use PDF in another tool after processing to pass the result to a new tab without a disk round trip.
+- Static glass reflections and a small toolbar blur follow the system's motion and transparency settings.
+
+## Also included since 0.6.0
 
 - Read Hindi and English together. Select 300 dpi for small print, review uncertain words beside the scan and correct the search layer before saving. Export PDF and text from the same reading.
 - Scan straightening runs in a worker. Moving the fine rotation slider quickly skips intermediate previews.

@@ -1,7 +1,12 @@
-import { useState, useEffect, useRef } from "react";
+import { createContext, useContext, useState, useEffect, useRef } from "react";
 import { Download } from "lucide-react";
 import type { Result } from "./pdf";
 import "./save.css";
+
+import type { Id } from "./catalog";
+export const OpenWith = createContext<
+  ((file: File, tool?: Id) => void) | undefined
+>(undefined);
 
 const desktop = location.origin === "https://paperkit.invalid";
 type Pick = (options: {
@@ -156,6 +161,7 @@ export function SaveFile({
   onSave?: () => void;
   label?: string;
 }) {
+  const openWith = useContext(OpenWith);
   const split = result.name.lastIndexOf(".");
   const save = useSaveOptions(
     result.name.slice(0, split),
@@ -215,6 +221,19 @@ export function SaveFile({
         <Download size={17} />
         {busy ? "Saving…" : label}
       </a>
+      {openWith && /\.pdf$/i.test(result.name) && (
+        <button
+          className="secondary continueFile"
+          disabled={busy || !save.valid}
+          onClick={() =>
+            openWith(
+              new File([result.blob], save.name, { type: "application/pdf" }),
+            )
+          }
+        >
+          Use PDF in another tool
+        </button>
+      )}
     </>
   );
 }

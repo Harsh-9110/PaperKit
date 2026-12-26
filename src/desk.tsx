@@ -1,5 +1,5 @@
 import { SaveFile } from "./SaveFile";
-import { useEffect, useState, useMemo } from "react";
+import { useEffect, useState, useMemo, createContext, useContext } from "react";
 import {
   ChevronLeft,
   ChevronRight,
@@ -207,7 +207,9 @@ export function useExport() {
   }
   return { clear, action, warn, report, busy };
 }
+export const TabScope = createContext({ id: 0, active: true });
 export function useDirty(dirty: boolean) {
+  const { id, active } = useContext(TabScope);
   useEffect(() => {
     if (!dirty) return;
     const prevent = (e: BeforeUnloadEvent) => {
@@ -215,6 +217,8 @@ export function useDirty(dirty: boolean) {
       e.returnValue = true;
     };
     const guard = (e: Event) => {
+      const target = (e as CustomEvent<number | undefined>).detail;
+      if (target == null ? !active : target !== id) return;
       if (!confirm("Leave this tool and discard unsaved changes?"))
         e.preventDefault();
     };
@@ -224,7 +228,9 @@ export function useDirty(dirty: boolean) {
       window.removeEventListener("beforeunload", prevent);
       window.removeEventListener("paperkit-leave", guard);
     };
-  }, [dirty]);
+  }, [dirty, active, id]);
 }
-export const canLeave = () =>
-  window.dispatchEvent(new Event("paperkit-leave", { cancelable: true }));
+export const canLeave = (id?: number) =>
+  window.dispatchEvent(
+    new CustomEvent("paperkit-leave", { cancelable: true, detail: id }),
+  );

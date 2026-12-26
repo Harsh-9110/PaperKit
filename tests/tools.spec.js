@@ -348,7 +348,9 @@ test("editor layers and rotated export", async ({ page }, info) => {
   await drag(0.2, 0.55, 0.62, 0.71);
   await button("Line").click();
   await drag(0.04, 0.81, 0.91, 0.81);
-  const png = await page.locator(".brand").screenshot();
+  const png = await page
+    .getByRole("button", { name: "PaperKit library" })
+    .screenshot();
   await page
     .getByLabel("Insert image")
     .setInputFiles({ name: "logo.png", mimeType: "image/png", buffer: png });

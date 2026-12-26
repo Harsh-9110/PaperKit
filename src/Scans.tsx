@@ -1,4 +1,5 @@
-import { useEffect, useState, useRef } from "react";
+import { PageRail } from "./PageRail";
+import { useCallback, useEffect, useState, useRef } from "react";
 import {
   LoaderCircle,
   RotateCw,
@@ -51,10 +52,10 @@ export function OcrDesk({ input }: { input: Input }) {
     out.clear();
     return true;
   }
-  function browse(n: number) {
+  const browse = useCallback((n: number) => {
     go(n);
     choose(0);
-  }
+  }, []);
   function correct(value: string) {
     if (!current || !selected || !readings) return;
     const edits = { ...current.edits };
@@ -68,7 +69,14 @@ export function OcrDesk({ input }: { input: Input }) {
     abort = useRef<AbortController | null>(null);
   useEffect(() => () => abort.current?.abort(), []);
   return (
-    <div className="workgrid studio">
+    <div className="workgrid studio hasRail">
+      <PageRail
+        input={input}
+        num={num}
+        go={browse}
+        busy={!!out.busy}
+        ready={!!page}
+      />
       <section className="panel files canvasPanel">
         <Pager
           num={num}

@@ -1,5 +1,12 @@
-import { useEffect, useRef, useState } from "react";
+import { OpenWith } from "./SaveFile";
+import { PageRail } from "./PageRail";
+import { useCallback, useContext, useEffect, useRef, useState } from "react";
 import {
+  Signature,
+  Minimize2,
+  ScanText,
+  RotateCw,
+  ArrowUpRight,
   MousePointer2,
   Type,
   PenTool,
@@ -18,7 +25,14 @@ import {
 } from "lucide-react";
 import type { Input } from "./pdf";
 import { exportPdf, type Mark, type Kind, type Point } from "./studioPdf";
-import { fitSheet, Pager, useDirty, usePage, useExport } from "./desk";
+import {
+  TabScope,
+  fitSheet,
+  Pager,
+  useDirty,
+  usePage,
+  useExport,
+} from "./desk";
 
 const modes = [
   ["select", "Select", MousePointer2],
@@ -148,6 +162,12 @@ export function Editor({ input }: { input: Input }) {
     entry = useRef<HTMLTextAreaElement>(null);
   const out = useExport();
   useDirty(marks !== saved);
+  const { active } = useContext(TabScope);
+  const openWith = useContext(OpenWith);
+  const turnTo = useCallback((i: number) => {
+    select(undefined);
+    go(i);
+  }, []);
   const selected = marks.find((m) => m.id === selection && m.page === num);
   const onPage = marks.filter((m) => m.page === num);
   const current = selected?.kind || mode;
@@ -208,7 +228,13 @@ export function Editor({ input }: { input: Input }) {
       );
   }
   useEffect(() => {
+    if (!active) return;
     function shortcut(e: KeyboardEvent) {
+      if (
+        document.querySelector("dialog[open]") ||
+        document.querySelector("main[inert]")
+      )
+        return;
       if (
         (e.target as Element).closest("input,textarea,select") ||
         pending ||
@@ -364,7 +390,14 @@ export function Editor({ input }: { input: Input }) {
       : onPage.map((m) => (m.id === draft.id ? draft : m))
     : onPage;
   return (
-    <div className="workgrid studio">
+    <div className="workgrid studio hasRail">
+      <PageRail
+        input={input}
+        num={num}
+        go={turnTo}
+        busy={!!out.busy}
+        ready={!!page}
+      />
       <section className="panel files canvasPanel" inert={!!out.busy}>
         <div className="toolsBar">
           {modes.map(([id, title, Icon]) => (
@@ -415,10 +448,7 @@ export function Editor({ input }: { input: Input }) {
         <Pager
           num={num}
           total={input.count}
-          go={(i) => {
-            select(undefined);
-            go(i);
-          }}
+          go={turnTo}
           zoom={zoom}
           scale={scale}
         />
@@ -642,8 +672,28 @@ export function Editor({ input }: { input: Input }) {
           () => remember(marks),
         )}
         <small>
-          {marks.length} objects across {input.count} pages
+          {marks.length} {marks.length === 1 ? "object" : "objects"} across{" "}
+          {input.count} {input.count === 1 ? "page" : "pages"}
         </small>
+        {openWith && !out.busy && (
+          <div className="quickTools">
+            <h4>Open original in</h4>
+            {(
+              [
+                ["sign", "Sign PDF", Signature],
+                ["ocr", "OCR PDF", ScanText],
+                ["compress", "Compress PDF", Minimize2],
+                ["rotate", "Rotate PDF", RotateCw],
+              ] as const
+            ).map(([id, name, Icon]) => (
+              <button key={id} onClick={() => openWith(input.file, id)}>
+                <Icon size={17} />
+                {name}
+                <ArrowUpRight size={14} className="right" />
+              </button>
+            ))}
+          </div>
+        )}
       </section>
     </div>
   );

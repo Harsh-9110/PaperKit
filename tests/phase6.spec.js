@@ -171,3 +171,86 @@ test("revisiting a recent preview skips a second canvas encoding", async ({
   await expect(preview).toBeVisible();
   expect(await page.evaluate(() => window.countPreviews)).toBe(count);
 });
+
+test("tabs isolate shortcuts, remember edits and protect the right document on close", async ({
+  page,
+}) => {
+  const active = page.locator(".docPanel:not([hidden])");
+  const start = async (name) => {
+    await page.locator(".card[data-tool=edit]").click();
+    await active
+      .locator(".workspace > input")
+      .setInputFiles({ ...(await sample()), name });
+    await expect(active.locator(".art>svg")).toBeVisible();
+  };
+  await start("First.pdf");
+  await active.locator(".art>svg").click();
+  await expect(active.locator(".art>svg text")).toHaveCount(1);
+  await page.getByRole("button", { name: "Home", exact: true }).click();
+  await start("Second.pdf");
+  await active.locator(".art>svg").click();
+  await active.getByRole("button", { name: "Select", exact: true }).click();
+  await page.keyboard.press("Control+z");
+  await expect(active.locator(".art>svg text")).toHaveCount(0);
+  await page.getByRole("button", { name: "First.pdf", exact: true }).click();
+  await expect(active.locator(".art>svg text")).toHaveCount(1);
+  await page.getByRole("button", { name: "Close Second.pdf" }).click();
+  await expect(page.locator(".docTab")).toHaveCount(1);
+  await page.keyboard.press("Control+k");
+  await expect(page.getByLabel("Search tools")).toBeFocused();
+  page.once("dialog", (d) => d.dismiss());
+  await page.getByRole("button", { name: "Close First.pdf" }).click();
+  await expect(page.locator(".docTab")).toHaveCount(1);
+  page.once("dialog", (d) => d.accept());
+  await page.getByRole("button", { name: "Close First.pdf" }).click();
+  await expect(page.locator(".docTab")).toHaveCount(0);
+  await expect.poll(() => page.workers().length).toBe(0);
+});
+test("a finished PDF opens in another tool using the chosen file name", async ({
+  page,
+}) => {
+  await page.locator(".card[data-tool=rotate]").click();
+  await page.locator(".workspace > input").setInputFiles(await sample());
+  await page.locator(".controls button.primary").click();
+  await page.getByLabel("File name").fill("Rotated copy");
+  await page.getByText("Use PDF in another tool").click();
+  await page.locator(".picker button").filter({ hasText: "Edit PDF" }).click();
+  await expect(page.locator(".docTab.current")).toHaveText("Rotated copy.pdf");
+  await expect(page.locator(".art>svg")).toBeVisible();
+  await page.locator(".docTab.current .closeTab").click();
+  await expect(page.getByLabel("File name")).toHaveValue("Rotated copy");
+  await expect(page.locator(".done a")).toHaveAttribute(
+    "download",
+    "Rotated copy.pdf",
+  );
+});
+test("page rail bounds thumbnail work on long PDFs, switches pages and turns off on mobile", async ({
+  page,
+}) => {
+  const pdf = await PDFDocument.create();
+  for (let i = 0; i < 100; i++)
+    pdf.addPage([420, 560]).drawText("Page " + (i + 1));
+  await page.locator(".card[data-tool=edit]").click();
+  await page.locator(".workspace > input").setInputFiles({
+    name: "Long.pdf",
+    mimeType: "application/pdf",
+    buffer: Buffer.from(await pdf.save()),
+  });
+  await expect(page.locator(".rail img").first()).toBeVisible();
+  await page
+    .locator(".thumbList")
+    .evaluate((el) => (el.scrollTop = el.scrollHeight));
+  await page
+    .getByRole("button", { name: "Go to page 100", exact: true })
+    .click();
+  await expect(page.getByAltText("Page 100")).toBeVisible();
+  expect(await page.locator(".rail button").count()).toBeLessThan(10);
+  await page.setViewportSize({ width: 390, height: 820 });
+  await expect(page.locator(".rail img")).toHaveCount(0);
+  await expect(page.getByLabel("Previous page")).toBeVisible();
+  await page.getByRole("button", { name: "Home", exact: true }).click();
+  await expect(page.locator(".docTab")).toHaveCount(1);
+  expect(
+    await page.evaluate(() => document.documentElement.scrollWidth),
+  ).toBeLessThanOrEqual(390);
+});

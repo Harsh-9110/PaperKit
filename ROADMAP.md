@@ -12,6 +12,10 @@ All shipped tools stay free. Each phase should work locally with representative 
 | 6 · GitHub release (implemented) | Keep the Paperkit name and current source rights. Review dependencies, privacy notes, accessibility, memory use and release assets. Promote the verified preview to a tagged GitHub release. | Rebuild from a clean checkout, test exported files and verify downloads on a clean machine. |
 | 7 · Microsoft Store (Store package built) | Confirm publisher and app identity, package the tested Windows build, prepare screenshots, privacy page, support contact, store description and a free listing. | Validate install, update, uninstall, file saving and offline behavior with the signed package. Submit through the publisher account after release approval. |
 
+### 0.9.0 verification
+
+The desktop test suite exercises independent undo histories, unsaved edits in background tabs, tool-to-tool PDF handoff, thumbnail navigation on a 100-page file and compact layouts. Windows activation checks explicitly select the workspace file picker. Test large files on target hardware before making performance claims. Each open tab retains its current document and results in memory.
+
 ### 0.8.0 verification
 
 The offline suite covers a mixed Hindi and English scan, Unicode text extraction, corrections reused in PDF and TXT, blurry pages, scan straightening and keyboard saving. The clean Windows check saves a rotated document, triggers Open folder and checks the directory passed to Explorer. Verify the visible Explorer window and Save As dialog interactively before distribution.

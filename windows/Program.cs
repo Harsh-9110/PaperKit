@@ -104,7 +104,7 @@ internal sealed partial class MainWindow : Form
         await Task.Delay(300);
         await web.ExecuteScriptAsync("""
             (() => {
-              const input = document.querySelector('input[type=file]');
+              const input = document.querySelector('.workspace > input[type=file]');
               const pdf = ['%PDF-1.4',
                 '1 0 obj << /Type /Catalog /Pages 2 0 R >> endobj',
                 '2 0 obj << /Type /Pages /Count 1 /Kids [3 0 R] >> endobj',

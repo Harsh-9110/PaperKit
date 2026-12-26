@@ -167,10 +167,14 @@ export function Workspace({
   tool,
   initialFiles,
   back,
+  onName,
+  another,
 }: {
   tool: Tool;
   initialFiles: File[];
   back: () => void;
+  onName: (name: string) => void;
+  another: (file: File) => void;
 }) {
   const [id, title, desc] = tool;
   const [files, setFiles] = useState<Input[]>([]);
@@ -236,6 +240,11 @@ export function Workspace({
       if (!next.includes(f)) dispose(f);
     });
     data.current = next;
+    onName(
+      next.length > 1
+        ? next.length + " files · " + title
+        : next[0]?.file.name || title,
+    );
     setFiles(next);
     ready(undefined);
     warn("");
@@ -404,7 +413,7 @@ export function Workspace({
       }}
     >
       <button className="back" onClick={back}>
-        <ArrowLeft size={17} /> Back to tools
+        <ArrowLeft size={17} /> Close &amp; return to tools
       </button>
       <div
         className={
@@ -416,8 +425,17 @@ export function Workspace({
           <h1 tabIndex={-1}>{title}</h1>
           <p>{first && advanced && !more ? first.file.name : desc}</p>
         </div>
+        {first?.view && !more && (
+          <button
+            className="secondary right related"
+            title="Open the original PDF in another tool"
+            onClick={() => another(first.file)}
+          >
+            More tools
+          </button>
+        )}
         {first && advanced && !more && (
-          <button className="secondary right" onClick={choose}>
+          <button className="secondary replace" onClick={choose}>
             {source ? "Replace file" : "Replace PDF"}
           </button>
         )}

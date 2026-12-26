@@ -1,10 +1,12 @@
 # Paperkit privacy guide
 
-Applies to the Windows x64 app and the standalone HTML file for Paperkit 0.6.0, 0.7.0 and 0.8.0.
+Applies to the Windows x64 app and the standalone HTML file for Paperkit 0.6.0 through 0.9.0.
 
 ## Documents and credentials
 
-Paperkit reads the files you choose and processes them on this device. It has no account system, upload service, advertising or usage analytics. It does not intentionally store PDF passwords, signing passwords, signing keys or the text of your documents. The app uses memory for the open document, previews, OCR corrections and results.
+Paperkit reads the files you choose and processes them on this device. It has no account system, upload service, advertising or usage analytics. It does not intentionally store PDF passwords, signing passwords, signing keys or the text of your documents. The app uses memory for open tabs, documents, previews, OCR corrections and results.
+
+The Home tab keeps documents in memory. Close a document tab to release it. Tabs and file names are not saved in a recent documents list.
 
 Save to a local folder if you want to avoid automatic cloud syncing. Your downloads, browser history, temporary files, operating system caches, backups and the WebView2 profile can remain on disk. Closing Paperkit is not secure erasure.
 
