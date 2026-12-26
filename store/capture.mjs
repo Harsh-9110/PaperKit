@@ -5,12 +5,13 @@ import { readFile, mkdir } from "node:fs/promises";
 import { pathToFileURL } from "node:url";
 import { fixture } from "../tests/coastal.js";
 
-const file = process.argv[2] || "release/store-preview/Paperkit.html";
+const file = process.argv[2] || "release/package/Paperkit.html";
+const destination = process.argv[3] || "store";
 const hash = createHash("sha256")
   .update(await readFile(file))
   .digest("hex");
 expect(hash).toBe(
-  "e9e194b30da391a2952fb1416d16f7613e12d532f20bd3f743ce1c013ad84923",
+  "515a76668683be3b5f3c42df7baf51ca65d296b8db5b79e1c5905e3d8ddc215d",
 );
 const browser = await chromium.launch({
   channel: process.env.PAPERKIT_BROWSER || "msedge",
@@ -28,6 +29,7 @@ try {
   });
   const button = (name) => page.getByRole("button", { name, exact: true });
   const home = async () => {
+    await page.goto("about:blank");
     await page.goto(pathToFileURL(file).href);
     await expect(page.locator(".card")).toHaveCount(37);
   };
@@ -46,7 +48,7 @@ try {
       await Promise.all([...document.images].map((img) => img.decode()));
     });
     await page.screenshot({
-      path: "store/screenshots/" + name + ".png",
+      path: destination + "/screenshots/" + name + ".png",
       animations: "disabled",
     });
     console.log(name);
@@ -57,13 +59,26 @@ try {
     .locator('svg[viewBox="0 0 40 40"]')
     .first()
     .evaluate((svg) => svg.outerHTML);
-  await open("Edit PDF");
+
+  await button("Dark mode").click();
+  await shot("06-dark");
+  await button("Light mode").click();
+  await open("Rotate PDF");
+  await button("Home").click();
+  await page
+    .locator(".hero input")
+    .setInputFiles({
+      ...(await fixture("en", false)),
+      name: "Field notes.pdf",
+    });
+  await page.locator(".picker button").filter({ hasText: "Edit PDF" }).click();
+  await page.locator(".thumbList img").last().waitFor();
   const art = page.locator(".art>svg");
   await button("Highlight").click();
   const r = await art.boundingBox();
   await page.mouse.move(r.x + r.width * 0.071, r.y + r.height * 0.289);
   await page.mouse.down();
-  await page.mouse.move(r.x + r.width * 0.63, r.y + r.height * 0.315, {
+  await page.mouse.move(r.x + r.width * 0.57, r.y + r.height * 0.315, {
     steps: 10,
   });
   await page.mouse.up();
@@ -71,6 +86,7 @@ try {
   await page.getByPlaceholder("Enter your text").fill("Reviewed");
   await art.click({ position: { x: r.width * 0.7, y: r.height * 0.91 } });
   await button("Use #0a9f79").click();
+  await button("Select").click();
   await shot("02-editor");
   await open("Summarize PDF");
   await page.getByLabel("Maximum sentences").selectOption("3");
@@ -82,8 +98,61 @@ try {
   await expect(page.locator(".controls a.primary")).toBeVisible({
     timeout: 15000,
   });
+  await expect(page.getByAltText("Preview page 1")).toBeVisible({
+    timeout: 15000,
+  });
   await shot("04-conversion");
 
+  async function sampleScan(page) {
+    const font = (
+      await readFile(
+        "node_modules/@fontsource/noto-sans-devanagari/files/noto-sans-devanagari-devanagari-400-normal.woff2",
+      )
+    ).toString("base64");
+    const data = await page.evaluate(async (font) => {
+      const c = document.createElement("canvas");
+      c.width = 1250;
+      c.height = 650;
+      const ctx = c.getContext("2d");
+      ctx.fillStyle = "white";
+      ctx.fillRect(0, 0, c.width, c.height);
+      ctx.fillStyle = "black";
+      const face = new FontFace(
+        "HindiTest",
+        "url(data:font/woff2;base64," + font + ")",
+      );
+      document.fonts.add(await face.load());
+      ctx.font = "58px HindiTest";
+      ctx.fillText("भारत की राजधानी नई दिल्ली है", 85, 180);
+      ctx.fillText("हिन्दी भाषा", 85, 290);
+
+      ctx.font = "bold 56px Arial";
+      ctx.fillText("INVOICE NUMBER 8243", 85, 420);
+      return c.toDataURL();
+    }, font);
+
+    const doc = await PDFDocument.create(),
+      image = await doc.embedPng(data);
+    doc.addPage([450, 234]).drawImage(image, { width: 450, height: 234 });
+    return {
+      buffer: Buffer.from(await doc.save()),
+      name: "printed.pdf",
+      mimeType: "application/pdf",
+    };
+  }
+
+  await home();
+  await page.locator(".card").getByText("OCR PDF", { exact: true }).click();
+  await page
+    .locator(".workspace > input[type=file]")
+    .setInputFiles(await sampleScan(page));
+  await page.getByLabel("Document language").selectOption("hin+eng");
+  await page.getByLabel("Resolution").selectOption("300");
+  await page.getByLabel("Output").selectOption("text");
+  await page.locator(".controls button.primary").click();
+  await button("Review words").click({ timeout: 60000 });
+  await page.locator(".readBox").waitFor();
+  await shot("05-ocr");
   await open("Rotate PDF");
   await page.locator(".controls .primary").click();
   const wait = page.waitForEvent("download");
@@ -113,7 +182,7 @@ try {
           logo,
       );
       await icons.screenshot({
-        path: "store/assets/" + name + suffix + ".png",
+        path: destination + "/assets/" + name + suffix + ".png",
         omitBackground: name !== "Listing",
       });
     }

@@ -10,7 +10,7 @@ A free, local PDF toolkit for Windows x64 and current desktop versions of Edge a
 
 The 0.9.0 source adds a Daylight library and Studio workspace with document tabs. Press Ctrl+K to search by tool name or keywords such as `hindi ocr` or `reduce size`. Press Enter to open the top result, or use the arrow keys to browse matches. To try it, use the latest successful [Windows build](https://github.com/Harsh-9110/PaperKit/actions/workflows/check.yml) and download Paperkit-downloads, or build from source. The links above still point to the published 0.6.0 release.
 
-Choose a download from the [0.6.0 release](https://github.com/Harsh-9110/PaperKit/releases/tag/v0.6.0). Extract the Windows ZIP before opening **Paperkit.exe**. The Windows build requires the WebView2 Runtime and is unsigned. If Windows blocks it, use the standalone HTML. The [Microsoft Store package and listing](store/README.md) are in testing. Store publication is pending.
+Choose a download from the [0.6.0 release](https://github.com/Harsh-9110/PaperKit/releases/tag/v0.6.0). Extract the Windows ZIP before opening **Paperkit.exe**. The Windows build requires the WebView2 Runtime and is unsigned. If Windows blocks it, use the standalone HTML. Partner Center validated the [0.9.0 Microsoft Store package](store/README.md). The [updated listing and screenshots](store/LISTING.md) are saved as a draft pending submission.
 
 ## Working with documents in 0.9.0
 

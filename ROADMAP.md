@@ -10,7 +10,7 @@ All shipped tools stay free. Each phase should work locally with representative 
 | 4 · Conversion (implemented) | Word, Excel and PowerPoint in both directions, HTML to PDF, image-only PDF/A-2b, PDF to Markdown and higher-fidelity image compression. | Compare layouts, fonts, tables and slide geometry against agreed samples. Validate PDF/A output with an independent validator. Review redistribution terms and bundle size for local engines. |
 | 5 · Local language tools (implemented) | Optional downloadable language models for summarization and translation with page references and offline use after installation. | Check representative languages, result quality, supported hardware and model redistribution terms. Keep ordinary PDF operations independent of model downloads. |
 | 6 · GitHub release (implemented) | Keep the Paperkit name and current source rights. Review dependencies, privacy notes, accessibility, memory use and release assets. Promote the verified preview to a tagged GitHub release. | Rebuild from a clean checkout, test exported files and verify downloads on a clean machine. |
-| 7 · Microsoft Store (Store package built) | Confirm publisher and app identity, package the tested Windows build, prepare screenshots, privacy page, support contact, store description and a free listing. | Validate install, update, uninstall, file saving and offline behavior with the signed package. Submit through the publisher account after release approval. |
+| 7 · Microsoft Store (0.9.0 update validated) | Confirm publisher and app identity, package the tested Windows build, prepare screenshots, privacy page, support contact, store description and a free listing. | Validate install, update, uninstall, file saving and offline behavior with the signed package. Submit through the publisher account after release approval. |
 
 ### 0.9.0 verification
 
@@ -22,7 +22,7 @@ The offline suite covers a mixed Hindi and English scan, Unicode text extraction
 
 ### Phase 7 verification
 
-The [Store guide](store/README.md) covers packaging the pinned 0.6.0 release, assigning the publisher identity, testing the signed app and submitting the [free listing](store/LISTING.md). The MSIX was packed, unpacked and checked against the source files. Edge saved and reopened a rotated PDF offline. The [signed development MSIX check](https://github.com/Harsh-9110/PaperKit/actions/runs/50577742633) passed installation, launch, PDF rotation, upgrade and removal on a fresh Windows runner. The PaperKit Store package matches the locally supplied identity. Partner Center validation, interactive Windows file checks, certification and Store distribution are still pending.
+The [Store guide](store/README.md) covers the current Windows build and the pinned 0.6.0 upgrade baseline. The [Windows checks](https://github.com/Harsh-9110/PaperKit/actions/runs/51930219329) and [signed development MSIX checks](https://github.com/Harsh-9110/PaperKit/actions/runs/51930219425) passed for the 0.9.0 app. Partner Center validated the 0.9.0.0 package. The [free listing](store/LISTING.md), six desktop screenshots and reviewer instructions were saved before certification. Verify the Microsoft-signed update after publication.
 
 ### Phase 6 verification
 

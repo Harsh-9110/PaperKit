@@ -101,7 +101,7 @@ foreach ($size in 44,150,50) {
     }
 }
 Test-Png "$PSScriptRoot\assets\Listing.png" 300 300
-foreach ($screen in '01-library','02-editor','03-summary','04-conversion') {
+foreach ($screen in '01-library','02-editor','03-summary','04-conversion','05-ocr','06-dark') {
     Test-Png "$PSScriptRoot\screenshots\$screen.png" 1920 1080
 }
 $manifest.Save("$stage\AppxManifest.xml")
